@@ -50,6 +50,8 @@ Pesan asli lolos, tapi pesan yang isinya diubah atau tanda tangan palsu ditolak.
 
 Kalau penerima nggak membalas dengan status sukses, pengirim sebaiknya mencoba lagi dengan jeda yang makin panjang, misalnya 1 menit, 5 menit, 30 menit, lalu berhenti setelah beberapa kali. Konsekuensinya: penerima bisa menerima pesan yang sama berkali-kali, misalnya saat balasannya hilang padahal pesan sudah diproses.
 
+![Alur pengiriman webhook](../../../assets/diagrams/webhook-retry.svg)
+
 ## Penerima yang idempoten
 
 Setiap peristiwa punya id unik. Penerima menyimpan id yang sudah diproses dan melewati duplikat, sehingga pemrosesan dua kali nggak menghasilkan efek ganda, seperti dua kali mengirim barang.

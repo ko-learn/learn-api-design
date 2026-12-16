@@ -1,0 +1,57 @@
+<svg width="1132pt" height="696pt"
+ viewBox="0.00 0.00 1132.00 696.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 667.6)">
+<title>G</title>
+<text xml:space="preserve" text-anchor="middle" x="537.24" y="-10.6" font-family="Inter, Arial, sans-serif" font-size="22.00" fill="#555555">Duplikat pasti terjadi, jadi penerima idempoten</text>
+<g id="node1" class="node">
+<title>n0</title>
+<path fill="#f8ede2" stroke="#9b6127" stroke-width="3" d="M150.51,-394.2C150.51,-394.2 12.46,-394.2 12.46,-394.2 6.46,-394.2 0.46,-388.2 0.46,-382.2 0.46,-382.2 0.46,-291 0.46,-291 0.46,-285 6.46,-279 12.46,-279 12.46,-279 150.51,-279 150.51,-279 156.51,-279 162.51,-285 162.51,-291 162.51,-291 162.51,-382.2 162.51,-382.2 162.51,-388.2 156.51,-394.2 150.51,-394.2"/>
+<text xml:space="preserve" text-anchor="middle" x="81.49" y="-345.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Peristiwa</text>
+<text xml:space="preserve" text-anchor="middle" x="81.49" y="-309.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">terjadi</text>
+</g>
+<g id="node2" class="node">
+<title>n1</title>
+<path fill="#f8ede2" stroke="#9b6127" stroke-width="3" d="M364.68,-394.2C364.68,-394.2 228.3,-394.2 228.3,-394.2 222.3,-394.2 216.3,-388.2 216.3,-382.2 216.3,-382.2 216.3,-291 216.3,-291 216.3,-285 222.3,-279 228.3,-279 228.3,-279 364.68,-279 364.68,-279 370.68,-279 376.68,-285 376.68,-291 376.68,-291 376.68,-382.2 376.68,-382.2 376.68,-388.2 370.68,-394.2 364.68,-394.2"/>
+<text xml:space="preserve" text-anchor="middle" x="296.49" y="-345.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Kirim</text>
+<text xml:space="preserve" text-anchor="middle" x="296.49" y="-309.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">webhook</text>
+</g>
+<g id="edge1" class="edge">
+<title>n0&#45;&gt;n1</title>
+<path fill="none" stroke="#9b6127" stroke-width="3" d="M163.93,-336.6C175.26,-336.6 187,-336.6 198.58,-336.6"/>
+<polygon fill="#9b6127" stroke="#9b6127" stroke-width="3" points="198.26,-340.8 210.26,-336.6 198.26,-332.4 198.26,-340.8"/>
+</g>
+<g id="node3" class="node">
+<title>n2</title>
+<path fill="#f8ede2" stroke="#9b6127" stroke-width="3" d="M612.74,-394.2C612.74,-394.2 442.24,-394.2 442.24,-394.2 436.24,-394.2 430.24,-388.2 430.24,-382.2 430.24,-382.2 430.24,-291 430.24,-291 430.24,-285 436.24,-279 442.24,-279 442.24,-279 612.74,-279 612.74,-279 618.74,-279 624.74,-285 624.74,-291 624.74,-291 624.74,-382.2 624.74,-382.2 624.74,-388.2 618.74,-394.2 612.74,-394.2"/>
+<text xml:space="preserve" text-anchor="middle" x="527.49" y="-345.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Gagal: coba</text>
+<text xml:space="preserve" text-anchor="middle" x="527.49" y="-309.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">lagi</text>
+</g>
+<g id="edge2" class="edge">
+<title>n1&#45;&gt;n2</title>
+<path fill="none" stroke="#9b6127" stroke-width="3" d="M377.9,-336.6C389.12,-336.6 400.81,-336.6 412.49,-336.6"/>
+<polygon fill="#9b6127" stroke="#9b6127" stroke-width="3" points="412.42,-340.8 424.42,-336.6 412.42,-332.4 412.42,-340.8"/>
+</g>
+<g id="node4" class="node">
+<title>n3</title>
+<path fill="#f8ede2" stroke="#9b6127" stroke-width="3" d="M879.9,-394.2C879.9,-394.2 691.08,-394.2 691.08,-394.2 685.08,-394.2 679.08,-388.2 679.08,-382.2 679.08,-382.2 679.08,-291 679.08,-291 679.08,-285 685.08,-279 691.08,-279 691.08,-279 879.9,-279 879.9,-279 885.9,-279 891.9,-285 891.9,-291 891.9,-291 891.9,-382.2 891.9,-382.2 891.9,-388.2 885.9,-394.2 879.9,-394.2"/>
+<text xml:space="preserve" text-anchor="middle" x="785.49" y="-345.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Penerima cek</text>
+<text xml:space="preserve" text-anchor="middle" x="785.49" y="-309.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">id</text>
+</g>
+<g id="edge3" class="edge">
+<title>n2&#45;&gt;n3</title>
+<path fill="none" stroke="#9b6127" stroke-width="3" d="M626,-336.6C637.66,-336.6 649.67,-336.6 661.63,-336.6"/>
+<polygon fill="#9b6127" stroke="#9b6127" stroke-width="3" points="661.32,-340.8 673.32,-336.6 661.32,-332.4 661.32,-340.8"/>
+</g>
+<g id="node5" class="node">
+<title>n4</title>
+<path fill="#f8ede2" stroke="#9b6127" stroke-width="3" d="M1062.86,-394.2C1062.86,-394.2 958.12,-394.2 958.12,-394.2 952.12,-394.2 946.12,-388.2 946.12,-382.2 946.12,-382.2 946.12,-291 946.12,-291 946.12,-285 952.12,-279 958.12,-279 958.12,-279 1062.86,-279 1062.86,-279 1068.86,-279 1074.86,-285 1074.86,-291 1074.86,-291 1074.86,-382.2 1074.86,-382.2 1074.86,-388.2 1068.86,-394.2 1062.86,-394.2"/>
+<text xml:space="preserve" text-anchor="middle" x="1010.49" y="-345.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">Proses</text>
+<text xml:space="preserve" text-anchor="middle" x="1010.49" y="-309.6" font-family="Inter, Arial, sans-serif" font-size="30.00" fill="#1b1b1f">sekali</text>
+</g>
+<g id="edge4" class="edge">
+<title>n3&#45;&gt;n4</title>
+<path fill="none" stroke="#9b6127" stroke-width="3" d="M893.09,-336.6C904.98,-336.6 916.94,-336.6 928.43,-336.6"/>
+<polygon fill="#9b6127" stroke="#9b6127" stroke-width="3" points="928.34,-340.8 940.34,-336.6 928.34,-332.4 928.34,-340.8"/>
+</g>
+</g>
+</svg>
