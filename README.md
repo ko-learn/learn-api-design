@@ -25,10 +25,10 @@ The lessons are located in `src/content/docs/`, with one folder per section:
 |---|---|
 | `getting-started/` | Resource dan URL, Method dan Status Code yang Tepat |
 | `requests/` | Pagination dan Filter, Validasi Input |
-| `contract/` | Format Error yang Konsisten, Versioning Tanpa Merusak Klien |
-| `reliability/` | Idempotency pada Permintaan POST, Rate Limiting dan Retry yang Sopan |
+| `contract/` | Format Error yang Konsisten, Versioning Tanpa Merusak Klien, Kompatibilitas ke Belakang |
+| `reliability/` | Idempotency pada Permintaan POST, Rate Limiting dan Retry yang Sopan, Webhook yang Bisa Diandalkan |
 | `security/` | Autentikasi dan Otorisasi, Batas Input dan Mass Assignment |
-| `docs/` | Kontrak OpenAPI yang Bisa Diuji, API yang Ramah untuk AI Agent |
+| `docs/` | Kontrak OpenAPI yang Bisa Diuji, API yang Ramah untuk AI Agent, Deprecation dan Changelog |
 
 The order of chapters in the sidebar is controlled by `sidebar.order` in each file's frontmatter.
 

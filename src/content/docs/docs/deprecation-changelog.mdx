@@ -1,0 +1,87 @@
+---
+title: Deprecation dan Changelog
+description: Menghentikan fitur API dengan sopan lewat pengumuman, header Sunset, masa transisi, dan changelog yang jujur, supaya pengguna punya waktu bermigrasi tanpa kejutan.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Setiap API akhirnya punya bagian yang ingin dipensiunkan. Cara mematikannya menentukan apakah pengguna merasa dihargai atau dikhianati. Intinya: beri tahu lebih awal, jelas, dan beri waktu.
+
+![Ilustrasi untuk bab Deprecation dan Changelog](../../../assets/chapter-art/docs-deprecation-changelog.svg)
+
+## Tahapan penghentian
+
+Penghentian yang baik bergerak dalam tahap, bukan satu hari mati. Pertama, umumkan bahwa fitur itu deprecated dan sebut penggantinya. Kedua, tandai di respons supaya klien otomatis terlihat. Ketiga, pantau penggunaannya. Keempat, sebelum dimatikan, hubungi pengguna yang masih memakai. Terakhir, matikan di tanggal yang sudah diumumkan.
+
+## Menandai di respons
+
+Header HTTP standar membantu klien dan alat mendeteksi penghentian tanpa membaca blog. Header `Deprecation` menandai bahwa endpoint sudah dihentikan, dan `Sunset` memberi tanggal pemadamannya. Header `Link` bisa menunjuk ke panduan migrasi.
+
+```text title="Respons dari endpoint yang dihentikan"
+HTTP/1.1 200 OK
+Deprecation: true
+Sunset: Wed, 01 Jul 2027 00:00:00 GMT
+Link: <https://api.contoh.id/docs/migrasi-v2>; rel="deprecation"
+Content-Type: application/json
+```
+
+Klien yang memantau header ini bisa memperingatkan pengembangnya jauh sebelum tanggal pemadaman. Itu jauh lebih baik daripada mereka mengetahuinya saat aplikasi mendadak berhenti.
+
+## Memantau siapa yang masih memakai
+
+Sebelum mematikan, hitung permintaan ke endpoint lama per klien. Contoh sederhana mengelompokkan log akses menurut kunci API.
+
+```js
+const log = [
+  { key: 'toko-a', path: '/v1/orders' },
+  { key: 'toko-b', path: '/v2/orders' },
+  { key: 'toko-a', path: '/v1/orders' },
+  { key: 'toko-c', path: '/v1/orders' },
+  { key: 'toko-a', path: '/v1/products' },
+];
+
+const stillOnOld = {};
+for (const entry of log) {
+  if (entry.path.startsWith('/v1/')) {
+    stillOnOld[entry.key] = (stillOnOld[entry.key] ?? 0) + 1;
+  }
+}
+console.log(stillOnOld);
+```
+
+```text
+{ 'toko-a': 3, 'toko-c': 1 }
+```
+
+Dua klien masih memakai versi lama, dan `toko-a` paling banyak. Mereka yang perlu dihubungi langsung. Mematikan tanpa memeriksa ini ialah cara tercepat membuat pelanggan marah.
+
+## Changelog yang berguna
+
+Changelog harus ditulis untuk pengguna API, bukan untuk tim internal. Kelompokkan menurut jenis, sebut tanggal, dan tandai jelas yang merusak. Satu entri yang baik menyebut apa yang berubah, kenapa, dan apa yang perlu dilakukan pengguna.
+
+```text title="Contoh entri"
+2027-01-15
+Dihentikan: GET /v1/orders. Gunakan GET /v2/orders.
+  Perbedaan: kolom "total" kini berupa objek { amount, currency }.
+  Dimatikan pada: 2027-07-01.
+Ditambah: parameter ?status= pada GET /v2/orders.
+```
+
+Entri seperti itu menjawab pertanyaan yang pasti muncul sebelum ditanyakan.
+
+## Pertahankan janji
+
+Kalau kamu menjanjikan tanggal, tepati. Memperpanjang boleh, memajukan merusak kepercayaan. Pengguna yang pernah dikejutkan akan menghindari API-mu di proyek berikutnya.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Kalau agent diminta menghapus endpoint lama, minta ia memeriksa log penggunaan lebih dulu, menambahkan header `Deprecation` dan `Sunset`, dan menulis entri changelog. Menghapus langsung tanpa masa transisi harus ditolak.
+</Aside>
+
+## Ringkasan
+
+- Hentikan bertahap: umumkan, tandai di respons, pantau, hubungi pengguna, lalu matikan.
+- Header `Deprecation`, `Sunset`, dan `Link` memberi tahu klien secara otomatis.
+- Pantau siapa yang masih memakai endpoint lama sebelum mematikannya.
+- Tulis changelog untuk pengguna dengan tanggal, perbedaan, dan langkah yang harus dilakukan.

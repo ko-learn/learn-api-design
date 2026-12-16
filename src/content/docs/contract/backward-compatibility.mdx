@@ -1,0 +1,77 @@
+---
+title: Kompatibilitas ke Belakang
+description: Membedakan perubahan API yang aman dari yang merusak klien lama, dengan daftar periksa praktis dan contoh pemeriksa otomatis yang membandingkan dua versi respons.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Begitu API dipakai orang lain, kamu nggak bisa lagi mengubahnya sesuka hati. Klien yang ditulis setahun lalu masih berjalan, dan perubahan yang tampak kecil bagimu bisa mematikannya. Kompatibilitas ke belakang berarti klien lama tetap bekerja.
+
+![Ilustrasi untuk bab Kompatibilitas ke Belakang](../../../assets/chapter-art/contract-backward-compatibility.svg)
+
+## Aman dan merusak
+
+Perubahan yang aman biasanya hanya menambah. Menambah kolom baru di respons, endpoint baru, atau parameter opsional nggak mengganggu klien yang nggak mengenalnya. Perubahan yang merusak menghilangkan atau mengubah arti sesuatu yang sudah dipakai.
+
+| Perubahan | Aman? | Alasan |
+| --- | --- | --- |
+| Menambah kolom di respons | Ya | Klien lama mengabaikannya |
+| Menambah parameter opsional | Ya | Klien lama nggak mengirimnya |
+| Menambah endpoint baru | Ya | Nggak ada yang memanggilnya |
+| Menghapus kolom respons | Nggak | Klien yang membacanya rusak |
+| Mengganti nama kolom | Nggak | Sama dengan menghapus yang lama |
+| Mengubah tipe kolom | Nggak | `"10"` menjadi `10` memecahkan parser ketat |
+| Membuat parameter wajib | Nggak | Klien lama nggak mengirimnya |
+| Mengubah arti nilai | Nggak | Paling berbahaya karena nggak terlihat |
+
+Baris terakhir paling licik. Mengubah `status: 1` dari "aktif" menjadi "ditangguhkan" nggak merusak bentuk apa pun, tapi merusak semua yang bergantung padanya.
+
+## Pemeriksa otomatis
+
+Perbandingan manual gampang terlewat. Contoh sederhana membandingkan dua contoh respons dan melaporkan kolom yang hilang atau berubah tipe. Alat sungguhan membandingkan spesifikasi OpenAPI, tapi idenya sama.
+
+```js
+function findBreaks(oldResponse, newResponse) {
+  const problems = [];
+  for (const [key, value] of Object.entries(oldResponse)) {
+    if (!(key in newResponse)) {
+      problems.push(`kolom hilang: ${key}`);
+    } else if (typeof newResponse[key] !== typeof value) {
+      problems.push(`tipe berubah: ${key} (${typeof value} -> ${typeof newResponse[key]})`);
+    }
+  }
+  return problems;
+}
+
+const v1 = { id: 7, name: 'Sari', balance: 1500 };
+const v2 = { id: '7', fullName: 'Sari Dewi', balance: 1500, currency: 'IDR' };
+
+console.log(findBreaks(v1, v2));
+```
+
+```text
+[ 'tipe berubah: id (number -> string)', 'kolom hilang: name' ]
+```
+
+Dua masalah ditemukan: `id` berubah dari angka menjadi string, dan `name` hilang karena diganti `fullName`. Kolom baru `currency` nggak dilaporkan, karena menambah itu aman.
+
+## Cara mengganti dengan aman
+
+Kalau kamu harus mengganti nama kolom, lakukan bertahap. Tambahkan kolom baru sambil mempertahankan yang lama, umumkan penghentiannya, pantau siapa yang masih memakai yang lama, lalu hapus setelah masa transisi yang cukup panjang. Di respons, keduanya hidup berdampingan untuk sementara.
+
+## Klien juga punya tanggung jawab
+
+Dokumentasikan bahwa klien harus mengabaikan kolom yang nggak dikenal, karena itulah yang membuat penambahan aman. Klien yang gagal saat melihat kolom baru memaksa setiap penambahan jadi perubahan merusak.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Saat agent mengubah respons API, minta ia membandingkan bentuk lama dan baru, lalu mendaftar setiap kolom yang hilang, berubah tipe, atau berubah arti. Tambahkan pemeriksa kompatibilitas ke CI supaya perubahan merusak ketahuan sebelum rilis.
+</Aside>
+
+## Ringkasan
+
+- Menambah kolom, parameter opsional, atau endpoint aman, tapi menghapus, mengganti nama, dan mengubah tipe merusak.
+- Perubahan arti nilai paling berbahaya karena bentuknya tetap sama.
+- Bandingkan versi lama dan baru secara otomatis, idealnya dari spesifikasi.
+- Ganti bertahap: tambah yang baru, umumkan penghentian, pantau, lalu hapus.

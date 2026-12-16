@@ -1,0 +1,100 @@
+---
+title: Webhook yang Bisa Diandalkan
+description: Merancang pengiriman webhook dengan tanda tangan, percobaan ulang, dan penerima yang idempoten, karena jaringan bisa gagal dan pesan yang sama bisa tiba lebih dari sekali.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Webhook ialah cara server memberi tahu server lain bahwa sesuatu terjadi, dengan memanggil URL yang kamu sediakan. Terdengar mudah, tapi jaringan nggak dapat diandalkan, jadi rancangan yang baik mengasumsikan pesan bisa hilang, terlambat, dan tiba dua kali.
+
+![Ilustrasi untuk bab Webhook yang Bisa Diandalkan](../../../assets/chapter-art/reliability-webhooks.svg)
+
+## Tanda tangan: siapa yang mengirim
+
+URL webhook bisa ditebak, jadi penerima harus memastikan pesan benar-benar dari pengirim yang sah. Caranya dengan tanda tangan HMAC: pengirim menghitung hash isi pesan dengan rahasia bersama dan mengirimnya di header. Penerima menghitung ulang dan membandingkan.
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const secret = 'rahasia-bersama';
+
+function sign(body) {
+  return createHmac('sha256', secret).update(body).digest('hex');
+}
+
+function verify(body, signature) {
+  const expected = Buffer.from(sign(body));
+  const received = Buffer.from(signature);
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+
+const body = JSON.stringify({ event: 'order.paid', id: 'evt_1' });
+const signature = sign(body);
+
+console.log('asli:', verify(body, signature));
+console.log('diubah:', verify(body.replace('paid', 'refunded'), signature));
+console.log('tanda tangan palsu:', verify(body, 'a'.repeat(64)));
+```
+
+```text
+asli: true
+diubah: false
+tanda tangan palsu: false
+```
+
+Pesan asli lolos, tapi pesan yang isinya diubah atau tanda tangan palsu ditolak. Pembandingan memakai `timingSafeEqual` supaya waktu pemeriksaan nggak membocorkan informasi.
+
+## Percobaan ulang dan duplikat
+
+Kalau penerima nggak membalas dengan status sukses, pengirim sebaiknya mencoba lagi dengan jeda yang makin panjang, misalnya 1 menit, 5 menit, 30 menit, lalu berhenti setelah beberapa kali. Konsekuensinya: penerima bisa menerima pesan yang sama berkali-kali, misalnya saat balasannya hilang padahal pesan sudah diproses.
+
+## Penerima yang idempoten
+
+Setiap peristiwa punya id unik. Penerima menyimpan id yang sudah diproses dan melewati duplikat, sehingga pemrosesan dua kali nggak menghasilkan efek ganda, seperti dua kali mengirim barang.
+
+```js
+const processed = new Set();
+const shipped = [];
+
+function handleEvent(event) {
+  if (processed.has(event.id)) return 'duplikat, dilewati';
+  processed.add(event.id);
+  shipped.push(event.orderId);
+  return 'diproses';
+}
+
+console.log(handleEvent({ id: 'evt_1', orderId: 'A1' }));
+console.log(handleEvent({ id: 'evt_1', orderId: 'A1' }));
+console.log(handleEvent({ id: 'evt_2', orderId: 'B2' }));
+console.log('dikirim:', shipped);
+```
+
+```text
+diproses
+duplikat, dilewati
+diproses
+dikirim: [ 'A1', 'B2' ]
+```
+
+Peristiwa `evt_1` yang datang dua kali hanya mengirim satu pesanan. Di sistem nyata, kumpulan id disimpan di database dengan batasan unik, supaya aman walau ada beberapa proses penerima.
+
+## Balas cepat, kerjakan belakangan
+
+Penerima sebaiknya membalas 200 secepatnya, lalu memproses di latar belakang lewat antrean. Pemrosesan yang lambat membuat pengirim mengira gagal dan mengirim ulang, sehingga menambah duplikat.
+
+## Jangan lupa observasi
+
+Catat setiap pengiriman dan balasannya, dan sediakan cara untuk mengirim ulang peristiwa tertentu secara manual. Saat pelanggan bertanya "kenapa webhook saya nggak sampai", riwayat itu menjawabnya.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Periksa penerima webhook buatan agent: tanda tangan diverifikasi dengan perbandingan waktu konstan, ada penyimpanan id peristiwa untuk menolak duplikat, dan balasan dikirim sebelum pekerjaan berat.
+</Aside>
+
+## Ringkasan
+
+- Verifikasi tanda tangan HMAC supaya hanya pengirim sah yang diterima.
+- Pengirim mencoba ulang dengan jeda bertambah, jadi duplikat pasti terjadi.
+- Penerima yang idempoten menyimpan id peristiwa dan melewati yang sudah diproses.
+- Balas cepat, proses di antrean, dan simpan riwayat pengiriman.

@@ -19,9 +19,9 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>12</strong><span>bab pendek</span></div>
+	<div><strong>15</strong><span>bab pendek</span></div>
 	<div><strong>6</strong><span>bagian materi</span></div>
-	<div><strong>32</strong><span>blok kode untuk dicoba</span></div>
+	<div><strong>36</strong><span>blok kode untuk dicoba</span></div>
 </div>
 
 ## Isi materi
@@ -72,15 +72,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="contract" data-total="2">
+<section class="chap" data-section="contract" data-total="3">
 <img class="chap__art" src="sections/contract.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Kontrak
 
 <p class="chap__desc">Format error yang konsisten dan versioning tanpa merusak klien.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Kontrak">
 <form method="dialog" class="chap__dialog-head"><strong>Kontrak</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -88,21 +88,22 @@ import { Icon } from '@astrojs/starlight/components';
 <ol class="chap__list">
 <li><a href="contract/error-format/" title="Merancang satu bentuk respons error untuk seluruh API, dengan kode mesin yang stabil, pesan manusia, detail per bidang, dan tanpa membocorkan stack trace.">Format Error yang Konsisten</a><small>4 mnt</small></li>
 <li><a href="contract/versioning/" title="Membedakan perubahan yang merusak dan yang aman, memilih versi lewat URL, dan menandai versi lama dengan header Deprecation dan Sunset, dengan pemeriksa perubahan sederhana.">Versioning Tanpa Merusak Klien</a><small>3 mnt</small></li>
+<li><a href="contract/backward-compatibility/" title="Membedakan perubahan API yang aman dari yang merusak klien lama, dengan daftar periksa praktis dan contoh pemeriksa otomatis yang membandingkan dua versi respons.">Kompatibilitas ke Belakang</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
 
 </section>
 
-<section class="chap" data-section="reliability" data-total="2">
+<section class="chap" data-section="reliability" data-total="3">
 <img class="chap__art" src="sections/reliability.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Keandalan
 
 <p class="chap__desc">Idempotency, retry, dan rate limiting.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Keandalan">
 <form method="dialog" class="chap__dialog-head"><strong>Keandalan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -110,6 +111,7 @@ import { Icon } from '@astrojs/starlight/components';
 <ol class="chap__list">
 <li><a href="reliability/idempotency/" title="Mencegah efek ganda saat klien mengulang permintaan dengan Idempotency-Key, sehingga pembayaran atau pesanan nggak tercatat dua kali ketika jaringan gagal di tengah jalan.">Idempotency pada Permintaan POST</a><small>3 mnt</small></li>
 <li><a href="reliability/rate-limiting-retries/" title="Membatasi laju permintaan dengan token bucket, membalas 429 dengan Retry-After, dan menulis klien yang mengulang dengan backoff eksponensial supaya nggak memperburuk keadaan.">Rate Limiting dan Retry yang Sopan</a><small>3 mnt</small></li>
+<li><a href="reliability/webhooks/" title="Merancang pengiriman webhook dengan tanda tangan, percobaan ulang, dan penerima yang idempoten, karena jaringan bisa gagal dan pesan yang sama bisa tiba lebih dari sekali.">Webhook yang Bisa Diandalkan</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -138,15 +140,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="docs" data-total="2">
+<section class="chap" data-section="docs" data-total="3">
 <img class="chap__art" src="sections/docs.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Dokumentasi
 
 <p class="chap__desc">Kontrak OpenAPI dan API yang mudah dipakai AI agent.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Dokumentasi">
 <form method="dialog" class="chap__dialog-head"><strong>Dokumentasi</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -154,6 +156,7 @@ import { Icon } from '@astrojs/starlight/components';
 <ol class="chap__list">
 <li><a href="docs/openapi-contract/" title="Menuliskan API sebagai kontrak OpenAPI, lalu memeriksa bahwa respons server benar-benar sesuai dengannya, supaya dokumentasi nggak pernah berbohong.">Kontrak OpenAPI yang Bisa Diuji</a><small>3 mnt</small></li>
 <li><a href="docs/agent-friendly-apis/" title="Merancang API dan tool yang mudah dipakai model bahasa, dengan nama yang jelas, nilai terbatas, respons kecil, pesan error yang bisa ditindaklanjuti, dan pemeriksaan otomatis atas skemanya.">API yang Ramah untuk AI Agent</a><small>4 mnt</small></li>
+<li><a href="docs/deprecation-changelog/" title="Menghentikan fitur API dengan sopan lewat pengumuman, header Sunset, masa transisi, dan changelog yang jujur, supaya pengguna punya waktu bermigrasi tanpa kejutan.">Deprecation dan Changelog</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -191,10 +194,10 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 <ol class="path">
 <li><strong>Mulai</strong><span><a href="getting-started/resources-urls/">Resource dan URL</a><a href="getting-started/http-methods-status/">Method dan Status Code yang Tepat</a></span></li>
 <li><strong>Request</strong><span><a href="requests/pagination-filtering/">Pagination dan Filter</a><a href="requests/validation-errors/">Validasi Input</a></span></li>
-<li><strong>Kontrak</strong><span><a href="contract/error-format/">Format Error yang Konsisten</a><a href="contract/versioning/">Versioning Tanpa Merusak Klien</a></span></li>
-<li><strong>Keandalan</strong><span><a href="reliability/idempotency/">Idempotency pada Permintaan POST</a><a href="reliability/rate-limiting-retries/">Rate Limiting dan Retry yang Sopan</a></span></li>
+<li><strong>Kontrak</strong><span><a href="contract/error-format/">Format Error yang Konsisten</a><a href="contract/versioning/">Versioning Tanpa Merusak Klien</a><a href="contract/backward-compatibility/">Kompatibilitas ke Belakang</a></span></li>
+<li><strong>Keandalan</strong><span><a href="reliability/idempotency/">Idempotency pada Permintaan POST</a><a href="reliability/rate-limiting-retries/">Rate Limiting dan Retry yang Sopan</a><a href="reliability/webhooks/">Webhook yang Bisa Diandalkan</a></span></li>
 <li><strong>Keamanan</strong><span><a href="security/authn-authz/">Autentikasi dan Otorisasi</a><a href="security/input-limits/">Batas Input dan Mass Assignment</a></span></li>
-<li><strong>Dokumentasi</strong><span><a href="docs/openapi-contract/">Kontrak OpenAPI yang Bisa Diuji</a><a href="docs/agent-friendly-apis/">API yang Ramah untuk AI Agent</a></span></li>
+<li><strong>Dokumentasi</strong><span><a href="docs/openapi-contract/">Kontrak OpenAPI yang Bisa Diuji</a><a href="docs/agent-friendly-apis/">API yang Ramah untuk AI Agent</a><a href="docs/deprecation-changelog/">Deprecation dan Changelog</a></span></li>
 </ol>
 
 ## Cara belajar di sini
