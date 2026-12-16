@@ -1,0 +1,82 @@
+---
+title: Idempotency pada Permintaan POST
+description: Mencegah efek ganda saat klien mengulang permintaan dengan Idempotency-Key, sehingga pembayaran atau pesanan nggak tercatat dua kali ketika jaringan gagal di tengah jalan.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Jaringan sering gagal dengan cara yang membingungkan: klien mengirim permintaan, server memprosesnya, tapi jawabannya hilang di jalan. Klien nggak tahu apakah permintaannya berhasil. Mengulang berisiko memproses dua kali. Idempotency menyelesaikan dilema itu.
+
+## Kenapa POST berbahaya diulang
+
+`GET`, `PUT`, dan `DELETE` aman diulang karena hasilnya sama. `POST` nggak punya jaminan itu: dua `POST /payments` bisa menjadi dua pembayaran. Klien yang baik mengulang saat ragu, karena itu satu-satunya cara memastikan permintaan sampai. Tanpa perlindungan, pengulangan yang sopan berubah jadi tagihan ganda.
+
+## Idempotency key
+
+Solusinya: klien membuat satu kunci unik untuk tiap niat, misalnya UUID, dan mengirimkannya di header `Idempotency-Key`. Server menyimpan hasil pertama untuk kunci itu. Kalau kunci yang sama datang lagi, server mengembalikan hasil yang tersimpan tanpa memproses ulang. Klien boleh mengulang sebanyak yang ia mau.
+
+```js title="server.js"
+import http from 'node:http';
+
+const saved = new Map();
+let nextId = 1;
+
+http
+  .createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    const key = req.headers['idempotency-key'];
+    if (!key) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'idempotency_key_required' }));
+    }
+    if (!saved.has(key)) saved.set(key, { id: nextId++, status: 'paid' });
+    res.statusCode = 201;
+    res.end(JSON.stringify(saved.get(key)));
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+Kirim kunci yang sama dua kali, lalu kunci yang berbeda:
+
+```bash
+pay() { curl -s -X POST -H "Idempotency-Key: $1" localhost:3000/payments; echo; }
+pay order-42
+pay order-42
+pay order-43
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:3000/payments
+```
+
+```text
+{"id":1,"status":"paid"}
+{"id":1,"status":"paid"}
+{"id":2,"status":"paid"}
+400
+```
+
+Dua permintaan pertama memakai kunci yang sama dan mendapat pembayaran yang sama (`id` 1), jadi cuma satu pembayaran yang tercatat. Kunci baru menghasilkan pembayaran baru. Permintaan tanpa kunci ditolak, karena endpoint ini sengaja mewajibkannya.
+
+## Hal yang sering terlewat
+
+Server contoh ini menyederhanakan banyak hal. Di sistem nyata kamu perlu memikirkan:
+
+- Kunci harus disimpan dengan masa berlaku, misalnya 24 jam, supaya penyimpanan nggak membengkak.
+- Kalau kunci yang sama datang dengan isi permintaan berbeda, tolak dengan 422. Itu hampir pasti bug di klien.
+- Kalau dua permintaan dengan kunci sama tiba bersamaan, yang kedua harus menunggu atau ditolak sementara, bukan memproses dobel.
+- Simpan kunci dan hasil dalam transaksi yang sama dengan efeknya, supaya nggak ada keadaan setengah jadi.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Kalau agent memanggil API yang mengubah keadaan, pastikan ia menyertakan idempotency key dan memakai kunci yang sama saat mengulang. Agent yang mengulang tanpa kunci setelah timeout bisa membuat pesanan ganda tanpa ada yang menyadarinya.
+</Aside>
+
+## Ringkasan
+
+- `POST` nggak aman diulang, padahal klien perlu mengulang saat respons hilang.
+- Klien mengirim `Idempotency-Key` unik per niat, dan server mengembalikan hasil tersimpan untuk kunci yang sama.
+- Simpan kunci dengan masa berlaku, dan tolak kunci yang sama dengan isi permintaan berbeda.
+- Pastikan penyimpanan kunci dan efeknya terjadi dalam satu transaksi.

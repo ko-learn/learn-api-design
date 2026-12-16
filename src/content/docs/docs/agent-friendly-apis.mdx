@@ -1,0 +1,84 @@
+---
+title: API yang Ramah untuk AI Agent
+description: Merancang API dan tool yang mudah dipakai model bahasa, dengan nama yang jelas, nilai terbatas, respons kecil, pesan error yang bisa ditindaklanjuti, dan pemeriksaan otomatis atas skemanya.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+AI agent semakin sering menjadi klien API-mu. Ia membaca deskripsi, memilih endpoint, dan menyusun parameter dari teks. Hal yang membuat API enak dipakai manusia, yaitu nama jelas dan error yang informatif, ternyata juga yang membuat agent bekerja dengan benar.
+
+## Nama dan deskripsi ialah antarmuka
+
+Manusia bisa menebak maksud `proc` dari konteks. Agent hanya punya nama dan deskripsi. Nama yang samar seperti `process` atau `handle` membuatnya salah pilih. Nama yang menyebut tindakan dan objeknya, seperti `cancel_order`, membuatnya benar. Deskripsi harus menyebut kapan tool dipakai dan kapan jangan, bukan mengulang namanya.
+
+Tool biasanya digambarkan sebagai skema JSON. Contoh di bawah menunjukkan tiga ciri yang baik: nama spesifik, setiap parameter punya deskripsi, dan nilai yang terbatas dinyatakan sebagai `enum`.
+
+```json title="tool.json"
+{
+  "name": "cancel_order",
+  "description": "Membatalkan pesanan yang belum dikirim. Jangan dipakai untuk pesanan yang sudah berstatus shipped.",
+  "parameters": {
+    "type": "object",
+    "required": ["order_id", "reason"],
+    "properties": {
+      "order_id": { "type": "integer", "description": "Id pesanan yang akan dibatalkan." },
+      "reason": {
+        "type": "string",
+        "enum": ["customer_request", "out_of_stock", "fraud"],
+        "description": "Alasan pembatalan."
+      }
+    }
+  }
+}
+```
+
+## Pemeriksa skema otomatis
+
+Daripada mengandalkan ingatan, tulis pemeriksa kecil yang menegakkan kebiasaan ini. Skrip berikut membaca definisi tool dan melaporkan pelanggaran.
+
+```js
+import fs from 'node:fs';
+
+const tool = JSON.parse(fs.readFileSync('tool.json', 'utf8'));
+const issues = [];
+const vague = ['process', 'handle', 'do', 'run', 'manage'];
+
+if (vague.some((word) => tool.name.startsWith(word))) issues.push('nama terlalu samar');
+if (tool.description.length < 30) issues.push('deskripsi terlalu pendek');
+for (const [name, spec] of Object.entries(tool.parameters.properties)) {
+  if (!spec.description) issues.push(`parameter ${name} tanpa deskripsi`);
+}
+const count = Object.keys(tool.parameters.properties).length;
+if (count > 6) issues.push(`terlalu banyak parameter (${count})`);
+
+console.log(issues.length === 0 ? 'skema memenuhi checklist' : issues.join('\n'));
+```
+
+```text
+skema memenuhi checklist
+```
+
+Cobalah menghapus satu deskripsi parameter dari `tool.json` dan jalankan lagi. Pemeriksa akan menunjuknya. Alat seperti ini murah, dan bisa dijalankan di CI untuk semua tool yang kamu sediakan.
+
+## Respons yang kecil dan error yang bisa ditindaklanjuti
+
+Agent punya konteks terbatas. Respons yang mengembalikan seratus bidang yang nggak relevan menghabiskan ruangnya dan mengaburkan jawaban. Sediakan parameter untuk memilih bidang, batasi ukuran halaman dengan bawaan kecil, dan jangan mengirim data mentah yang cuma dibutuhkan manusia.
+
+Error pun harus bisa ditindaklanjuti. Pesan `invalid request` membuat agent menebak. Pesan "reason harus salah satu dari customer_request, out_of_stock, fraud" membuatnya memperbaiki dirinya sendiri pada percobaan berikutnya, tanpa campur tangan siapa pun. Ini alasan lain kenapa kode error yang stabil dan pesan yang menyebut cara memperbaikinya, dari bab format error, jadi investasi yang berbayar dua kali.
+
+## Pengaman untuk tindakan berbahaya
+
+Tool yang mengubah keadaan perlu lapisan ekstra. Sediakan mode `dry_run` yang melaporkan apa yang akan terjadi tanpa melakukannya, wajibkan idempotency key supaya percobaan ulang aman, dan pisahkan tool baca dari tool tulis supaya izinnya bisa dibedakan. Tool yang membatalkan, menghapus, atau mengirim uang sebaiknya butuh persetujuan manusia.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Saat agent diminta membuat tool atau endpoint baru, bagikan checklist ini sebagai bagian dari tugas: nama spesifik, deskripsi yang menyebut kapan dipakai, parameter terdokumentasi, nilai terbatas sebagai enum, dan error yang bisa ditindaklanjuti. Lalu jalankan pemeriksa skema sebelum menerima hasilnya.
+</Aside>
+
+## Ringkasan
+
+- Bagi agent, nama dan deskripsi ialah antarmuka. Gunakan nama spesifik dan deskripsi yang menyebut kapan tool dipakai.
+- Nyatakan nilai terbatas sebagai `enum`, dan dokumentasikan setiap parameter.
+- Kirim respons kecil dan error yang menyebut cara memperbaikinya.
+- Tool yang mengubah keadaan butuh dry run, idempotency key, dan izin yang terpisah dari tool baca.

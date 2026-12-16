@@ -1,0 +1,70 @@
+---
+title: Pagination dan Filter
+description: Membagi koleksi besar dengan offset atau cursor, membatasi ukuran halaman, dan menyaring lewat query string, termasuk kenapa offset bermasalah pada data yang terus bertambah.
+sidebar:
+  order: 1
+---
+
+Koleksi yang tumbuh nggak boleh dikirim sekaligus. Sejuta baris dalam satu respons membuat server dan klien sama-sama kewalahan. Pagination membaginya menjadi halaman, dan filter membiarkan klien meminta hanya yang dibutuhkan.
+
+## Offset dan limit
+
+Cara paling sederhana: klien menyebut berapa banyak (`limit`) dan mulai dari mana (`offset`). Server memotong daftar sesuai permintaan dan, yang sering terlupa, memberi tahu cara mengambil halaman berikutnya. Server juga harus membatasi `limit` maksimum, kalau nggak, klien bisa meminta semuanya dengan satu angka besar.
+
+```js title="server.js"
+import http from 'node:http';
+
+const items = Array.from({ length: 25 }, (_, i) => i + 1);
+const MAX_LIMIT = 10;
+
+http
+  .createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const limit = Math.min(Number(url.searchParams.get('limit') ?? 5) || 5, MAX_LIMIT);
+    const offset = Number(url.searchParams.get('offset') ?? 0) || 0;
+    const evenOnly = url.searchParams.get('even') === 'true';
+    const pool = evenOnly ? items.filter((n) => n % 2 === 0) : items;
+    const data = pool.slice(offset, offset + limit);
+    const next = offset + limit < pool.length ? `/items?limit=${limit}&offset=${offset + limit}` : null;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ data, next }));
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+```bash
+curl -s 'localhost:3000/items?limit=3&offset=3'; echo
+curl -s 'localhost:3000/items?limit=500&offset=20'; echo
+curl -s 'localhost:3000/items?limit=3&even=true'; echo
+```
+
+```text
+{"data":[4,5,6],"next":"/items?limit=3&offset=6"}
+{"data":[21,22,23,24,25],"next":null}
+{"data":[2,4,6],"next":"/items?limit=3&offset=3"}
+```
+
+Permintaan kedua meminta 500 tapi server membatasi pada 10, dan karena sisanya cuma lima, `next` bernilai `null`. Klien berhenti saat `next` kosong. Mengembalikan alamat halaman berikutnya membebaskan klien dari menghitung offset sendiri.
+
+## Masalah offset
+
+Offset mudah, tapi punya dua kelemahan. Pertama, kalau data bertambah atau berkurang saat klien membaca halaman demi halaman, baris bisa terlewat atau muncul dua kali. Misalnya klien sudah membaca halaman satu, lalu satu baris baru disisipkan di awal. Saat halaman dua diminta, baris terakhir halaman satu ikut muncul lagi. Kedua, di database, offset besar tetap memaksa mesin melewati semua baris sebelumnya, jadi halaman ke-10.000 jauh lebih lambat daripada halaman pertama.
+
+## Cursor sebagai alternatif
+
+Pagination berbasis cursor mengganti "lewati sekian baris" dengan "lanjutkan setelah baris ini". Klien mengirim penanda dari baris terakhir yang sudah dilihat, misalnya `?after=25`, dan server mengambil baris dengan id lebih besar dari penanda itu. Hasilnya stabil walau data berubah, dan cepat karena memakai indeks. Harganya: klien nggak bisa melompat ke halaman ke-50 secara langsung. Untuk daftar yang bergulir tanpa henti, seperti linimasa atau log, cursor hampir selalu pilihan yang lebih baik.
+
+## Filter dan pengurutan
+
+Filter masuk query string dengan nama bidang yang jelas, seperti `?status=paid` atau `?even=true`. Pengurutan biasanya `?sort=created_at` dengan awalan minus untuk menurun, `?sort=-created_at`. Validasi nama bidang yang boleh dipakai. Kalau dibiarkan bebas, klien bisa menyaring atau mengurutkan di kolom tanpa indeks dan membuat database lambat.
+
+## Ringkasan
+
+- Jangan mengirim koleksi besar sekaligus. Bagi menjadi halaman dan batasi ukuran halaman maksimum.
+- Sertakan alamat halaman berikutnya di respons, dan beri tanda berhenti yang jelas.
+- Offset gampang tapi bisa melewatkan atau menggandakan baris, dan melambat pada offset besar. Cursor lebih stabil dan cepat.
+- Izinkan filter dan pengurutan hanya pada bidang yang diketahui, supaya klien nggak bisa memicu query yang berat.

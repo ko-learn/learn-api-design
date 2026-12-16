@@ -1,0 +1,106 @@
+---
+title: Autentikasi dan Otorisasi
+description: Membedakan 401 dan 403, memeriksa token Bearer di tiap permintaan, dan memastikan pengguna hanya mengakses datanya sendiri, termasuk jebakan otorisasi tingkat objek.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Dua pertanyaan keamanan yang sering tertukar: siapa kamu, dan apa yang boleh kamu lakukan? Yang pertama ialah autentikasi, yang kedua otorisasi. API yang rapi memisahkan keduanya, dan membalas dengan kode status yang berbeda.
+
+## 401 dan 403
+
+`401 Unauthorized` berarti server nggak tahu siapa kamu: token nggak ada, salah, atau kedaluwarsa. Nama kodenya menyesatkan, karena sebenarnya ia berarti "belum terautentikasi". `403 Forbidden` berarti server tahu siapa kamu, tapi kamu nggak diizinkan. Klien menanggapinya berbeda. Pada 401, ia meminta masuk atau memperbarui token. Pada 403, meminta login ulang nggak akan membantu.
+
+Klien biasanya mengirim token lewat header `Authorization: Bearer <token>`. Server mencari token itu, menemukan penggunanya, lalu memeriksa haknya.
+
+```js title="server.js"
+import http from 'node:http';
+
+const tokens = {
+  'token-ani': { name: 'ani', role: 'user' },
+  'token-admin': { name: 'admin', role: 'admin' },
+};
+
+http
+  .createServer((req, res) => {
+    const header = req.headers.authorization ?? '';
+    const user = tokens[header.replace('Bearer ', '')];
+    if (!user) {
+      res.statusCode = 401;
+      res.setHeader('WWW-Authenticate', 'Bearer');
+      return res.end('unauthenticated');
+    }
+    if (req.url === '/admin' && user.role !== 'admin') {
+      res.statusCode = 403;
+      return res.end('forbidden');
+    }
+    res.end(`halo ${user.name}`);
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+```bash
+code() { curl -s -o /dev/null -w '%{http_code}\n' "$@"; }
+code localhost:3000/admin
+code -H 'Authorization: Bearer token-ani' localhost:3000/admin
+code -H 'Authorization: Bearer token-admin' localhost:3000/admin
+code -H 'Authorization: Bearer salah' localhost:3000/
+```
+
+```text
+401
+403
+200
+401
+```
+
+Tanpa token mendapat 401. Pengguna biasa di halaman admin mendapat 403. Admin mendapat 200. Token yang salah kembali 401, karena sama saja dengan nggak dikenal.
+
+## Otorisasi tingkat objek
+
+Memeriksa peran saja belum cukup. Kesalahan paling sering di API ialah lupa memeriksa apakah objek yang diminta milik pengguna itu. Pengguna Ani sah masuk, lalu meminta `/orders/7`. Kalau server cuma memeriksa bahwa Ani sudah login dan mengembalikan pesanan 7 tanpa memeriksa pemiliknya, Ani bisa membaca pesanan siapa saja dengan mengganti angka di URL. Celah ini dikenal sebagai BOLA, dan menjadi nomor satu dalam daftar risiko API milik OWASP.
+
+Perbaikannya sederhana tapi harus konsisten: setiap kali mengambil objek lewat id, cek pemiliknya.
+
+```js
+const orders = [
+  { id: 7, owner: 'budi', item: 'kopi' },
+  { id: 8, owner: 'ani', item: 'teh' },
+];
+
+function getOrder(user, id) {
+  const order = orders.find((o) => o.id === id);
+  if (!order) return { status: 404 };
+  if (order.owner !== user.name && user.role !== 'admin') return { status: 404 };
+  return { status: 200, order };
+}
+
+console.log(getOrder({ name: 'ani', role: 'user' }, 8).status);
+console.log(getOrder({ name: 'ani', role: 'user' }, 7).status);
+console.log(getOrder({ name: 'admin', role: 'admin' }, 7).status);
+```
+
+```text
+200
+404
+200
+```
+
+Perhatikan bahwa pesanan milik orang lain dijawab 404, bukan 403. Dengan 403, penyerang tahu pesanan 7 ada. Dengan 404, ia nggak bisa membedakan "nggak ada" dari "bukan milikmu".
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Agent yang menulis endpoint baru sering mengambil objek lewat id tanpa memeriksa pemilik. Untuk setiap endpoint yang menerima id, minta tes yang login sebagai pengguna lain dan memastikan hasilnya 404. Tes itu menangkap celah BOLA sebelum sampai production.
+</Aside>
+
+## Ringkasan
+
+- 401 berarti belum terautentikasi, dan 403 berarti dikenal tapi nggak diizinkan.
+- Token dikirim lewat header `Authorization: Bearer`, dan diperiksa di setiap permintaan.
+- Selalu periksa kepemilikan objek yang diminta lewat id, bukan hanya peran pengguna.
+- Jawab objek milik orang lain dengan 404 supaya keberadaannya nggak bocor.

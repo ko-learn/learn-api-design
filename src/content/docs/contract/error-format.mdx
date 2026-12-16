@@ -1,0 +1,92 @@
+---
+title: Format Error yang Konsisten
+description: Merancang satu bentuk respons error untuk seluruh API, dengan kode mesin yang stabil, pesan manusia, detail per bidang, dan tanpa membocorkan stack trace.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Error ialah bagian dari API sama seperti respons sukses. Klien yang menerimanya perlu memutuskan: coba lagi, tampilkan pesan ke pengguna, atau menyerah. Kalau bentuk error berbeda-beda di tiap endpoint, setiap klien terpaksa menulis penanganan khusus.
+
+## Satu bentuk untuk semua
+
+Tetapkan satu struktur dan pakai di mana-mana. Isi minimal yang berguna: kode mesin yang stabil, pesan yang bisa dibaca manusia, dan, kalau relevan, detail per bidang.
+
+```text title="Bentuk error"
+{
+  "error": {
+    "code": "order_not_found",
+    "message": "Pesanan 99 nggak ditemukan.",
+    "details": []
+  }
+}
+```
+
+Kode mesin, seperti `order_not_found`, nggak boleh berubah antar-versi, karena klien membuat percabangan berdasarkan kode itu. Pesan manusia boleh diperbaiki kapan saja, karena nggak seorang pun semestinya menguraikannya. Pisahkan keduanya, dan klien nggak akan rusak saat kamu memperbaiki ejaan.
+
+Standar yang sudah ada, RFC 9457 (Problem Details), mendefinisikan bentuk serupa dengan media type `application/problem+json`. Kamu boleh memakainya langsung, atau meminjam gagasannya seperti di sini.
+
+## Server contoh
+
+Fungsi bantu `fail` menjamin semua error memakai bentuk yang sama, dan status HTTP tetap diisi dengan benar.
+
+```js title="server.js"
+import http from 'node:http';
+
+function fail(res, status, code, message, details = []) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify({ error: { code, message, details } }));
+}
+
+http
+  .createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const match = url.pathname.match(/^\/orders\/(\d+)$/);
+    if (!match) return fail(res, 404, 'route_not_found', 'Alamat nggak dikenal.');
+    if (match[1] !== '1') {
+      return fail(res, 404, 'order_not_found', `Pesanan ${match[1]} nggak ditemukan.`);
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ id: 1, item: 'kopi' }));
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" localhost:3000/orders/99
+curl -s localhost:3000/orders/99; echo
+curl -s localhost:3000/tidak-ada; echo
+```
+
+```text
+404
+{"error":{"code":"order_not_found","message":"Pesanan 99 nggak ditemukan.","details":[]}}
+{"error":{"code":"route_not_found","message":"Alamat nggak dikenal.","details":[]}}
+```
+
+Dua kesalahan berbeda, keduanya 404, tapi punya kode mesin yang berbeda. Klien bisa membedakan "pesanan itu nggak ada" dari "saya salah mengetik alamat".
+
+## Apa yang jangan dikirim
+
+Jangan pernah mengembalikan stack trace, pesan error database mentah, atau path berkas di server. Itu memberi penyerang peta sistemmu, dan pengguna biasa nggak bisa berbuat apa-apa dengannya. Catat detail lengkapnya di log server, lalu kirim ke klien kode mesin dan satu id kejadian, misalnya `request_id`. Saat pengguna melapor, kamu mencari id itu di log. Untuk kesalahan 500, pesannya cukup "terjadi kesalahan di server", karena kamu memang belum tahu penyebabnya.
+
+## Pesan yang membantu
+
+Pesan terbaik menyebut apa yang salah dan bagaimana memperbaikinya: "qty wajib bilangan bulat antara 1 dan 100", bukan "input salah". Pesan seperti itu juga menolong AI agent yang memanggil API-mu: ia bisa membaca pesannya lalu memperbaiki permintaannya sendiri tanpa campur tangan manusia.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Agent sering menulis `res.status(500).send(err.message)` di setiap handler. Cari pola itu di diff, dan minta ia diganti dengan satu fungsi bantu seperti `fail` yang mencatat error ke log dan hanya mengirim kode serta pesan yang aman.
+</Aside>
+
+## Ringkasan
+
+- Pakai satu bentuk error di seluruh API: kode mesin, pesan manusia, dan detail bila perlu.
+- Kode mesin harus stabil karena klien bercabang berdasarkan kode itu. Pesan boleh berubah.
+- Jangan mengirim stack trace atau pesan database mentah. Catat di log dan kirim `request_id`.
+- Tulis pesan yang menyebut cara memperbaikinya, supaya manusia dan agent bisa memulihkan diri.

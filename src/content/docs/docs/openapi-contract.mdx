@@ -1,0 +1,117 @@
+---
+title: Kontrak OpenAPI yang Bisa Diuji
+description: Menuliskan API sebagai kontrak OpenAPI, lalu memeriksa bahwa respons server benar-benar sesuai dengannya, supaya dokumentasi nggak pernah berbohong.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Dokumentasi API yang ditulis tangan cepat usang. Satu endpoint berubah, halaman dokumennya nggak, dan klien mulai menebak. Kontrak yang bisa dibaca mesin menyelesaikannya: dokumentasi dan pengujian berasal dari satu sumber.
+
+## Apa itu OpenAPI
+
+OpenAPI ialah format standar untuk menggambarkan HTTP API: path, method, parameter, bentuk respons, dan kode status. Berkasnya bisa ditulis dalam YAML atau JSON, lalu dipakai untuk menghasilkan dokumentasi, klien, dan tes. Contoh ini memakai JSON supaya bisa dibaca langsung oleh skrip tanpa pustaka tambahan.
+
+Berikut kontrak untuk satu endpoint, `GET /orders/{id}`.
+
+```json title="openapi.json"
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Orders", "version": "1.0.0" },
+  "paths": {
+    "/orders/1": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Satu pesanan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id", "item", "qty"],
+                  "properties": {
+                    "id": { "type": "integer" },
+                    "item": { "type": "string" },
+                    "qty": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Bagian yang penting ialah `schema`: ia menyebut bidang wajib dan tipenya. Kontrak ini bukan sekadar bacaan, ia bisa dipakai untuk memeriksa.
+
+## Server yang diperiksa
+
+Server contoh mengembalikan satu pesanan.
+
+```js title="server.js"
+import http from 'node:http';
+
+http
+  .createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/orders/1') return res.end(JSON.stringify({ id: 1, item: 'kopi', qty: 2 }));
+    res.statusCode = 404;
+    res.end('{}');
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+Skrip pemeriksa membaca kontrak, memanggil server, lalu membandingkan respons dengan skema: status harus terdaftar, bidang wajib harus ada, dan tipenya harus cocok.
+
+```js
+import fs from 'node:fs';
+
+const spec = JSON.parse(fs.readFileSync('openapi.json', 'utf8'));
+const typeOf = (v) => (Number.isInteger(v) ? 'integer' : typeof v);
+
+for (const [path, methods] of Object.entries(spec.paths)) {
+  const res = await fetch(`http://localhost:3000${path}`);
+  const rule = methods.get.responses[res.status];
+  if (!rule) {
+    console.log(`${path}: status ${res.status} nggak ada di kontrak`);
+    continue;
+  }
+  const schema = rule.content['application/json'].schema;
+  const body = await res.json();
+  const problems = [];
+  for (const key of schema.required) {
+    if (!(key in body)) problems.push(`${key} hilang`);
+    else if (typeOf(body[key]) !== schema.properties[key].type) problems.push(`${key} salah tipe`);
+  }
+  console.log(`${path}: ${problems.length === 0 ? 'sesuai kontrak' : problems.join(', ')}`);
+}
+```
+
+```text
+/orders/1: sesuai kontrak
+```
+
+Sekarang coba ubah server supaya mengirim `qty` sebagai string, `'2'`. Pemeriksa akan melaporkan `qty salah tipe`. Itu nilai utama kontrak: perubahan yang merusak ketahuan oleh mesin, bukan oleh klien yang mengeluh.
+
+## Menjadikannya kebiasaan
+
+Jalankan pemeriksa kontrak di CI pada setiap perubahan. Alat sungguhan seperti validator OpenAPI atau Schemathesis menjalankan pemeriksaan ini jauh lebih lengkap: mereka membangkitkan input acak dari skema dan memeriksa semua endpoint sekaligus. Dua gaya kerja populer: tulis kontrak dulu lalu bangun server sesuai itu, atau hasilkan kontrak dari kode. Pilih yang timmu bisa jaga konsisten, dan pastikan satu sumber jadi acuan.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Minta agent memperbarui `openapi.json` setiap kali ia mengubah endpoint, dan jalankan pemeriksa kontrak sebagai bagian dari tes. Dengan begitu, perubahan yang lupa didokumentasikan langsung gagal di CI.
+</Aside>
+
+## Ringkasan
+
+- OpenAPI menggambarkan API dalam format yang bisa dibaca mesin: path, method, skema respons, dan kode status.
+- Kontrak yang hanya dibaca manusia cepat usang. Kontrak yang diperiksa terhadap server tetap jujur.
+- Pemeriksa sederhana cukup untuk menangkap bidang yang hilang atau salah tipe.
+- Jalankan pemeriksa kontrak di CI supaya perubahan yang merusak ketahuan sebelum klien.

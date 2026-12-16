@@ -1,0 +1,84 @@
+---
+title: Batas Input dan Mass Assignment
+description: Membatasi ukuran body, hanya menerima bidang yang diizinkan, dan menolak input berlebih, supaya klien nggak bisa mengubah bidang yang bukan haknya atau menghabiskan memori server.
+sidebar:
+  order: 2
+---
+
+Input yang nggak dibatasi ialah undangan. Klien bisa mengirim body sebesar berapa pun, atau menyelipkan bidang yang seharusnya nggak bisa diubah. Dua kebiasaan sederhana menutup sebagian besar celah itu: membatasi ukuran, dan menerima bidang berdasarkan daftar yang diizinkan.
+
+## Batasi ukuran body
+
+Server yang membaca seluruh body ke memori tanpa batas bisa dilumpuhkan dengan satu permintaan raksasa. Tetapkan ukuran maksimum yang masuk akal untuk endpoint itu, dan tolak sisanya dengan `413 Content Too Large` begitu batas terlewati, tanpa membaca lebih jauh.
+
+```js title="server.js"
+import http from 'node:http';
+
+const MAX_BYTES = 1024;
+const ALLOWED = ['name', 'email'];
+
+http
+  .createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    let size = 0;
+    let body = '';
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > MAX_BYTES) {
+        res.statusCode = 413;
+        return res.end(JSON.stringify({ error: 'body_too_large' }));
+      }
+      body += chunk;
+    }
+    const input = JSON.parse(body);
+    const user = { role: 'user' };
+    for (const key of ALLOWED) if (key in input) user[key] = input[key];
+    res.statusCode = 201;
+    res.end(JSON.stringify(user));
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -d '{"name":"Ani","email":"a@x.id"}' localhost:3000/users
+big=$(head -c 2000 /dev/zero | tr '\0' 'a')
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -d "{\"name\":\"$big\"}" localhost:3000/users
+```
+
+```text
+201
+413
+```
+
+Permintaan normal lolos, dan yang berukuran dua kilobyte langsung ditolak. Server berhenti membaca begitu batas terlampaui.
+
+## Mass assignment
+
+Kesalahan kedua lebih halus. Banyak framework menyalin semua bidang dari body ke objek penyimpanan sekaligus. Penyerang lalu menambahkan bidang yang nggak seharusnya bisa disentuh, seperti `role` atau `isAdmin`, dan server menyimpannya dengan sukarela. Kerentanan ini disebut mass assignment.
+
+Server contoh di atas menghindarinya: ia hanya menyalin bidang dalam daftar `ALLOWED`. Bidang lain diabaikan, dan `role` selalu ditetapkan server.
+
+```bash
+curl -s -X POST -d '{"name":"Ani","email":"a@x.id","role":"admin"}' localhost:3000/users; echo
+```
+
+```text
+{"role":"user","name":"Ani","email":"a@x.id"}
+```
+
+Penyerang menyertakan `"role":"admin"`, tapi hasilnya tetap `user`. Pendekatan daftar yang diizinkan (allowlist) selalu lebih aman daripada daftar yang dilarang (denylist), karena bidang baru yang kamu tambah besok otomatis aman sampai kamu sengaja membukanya.
+
+## Batas lain yang layak dipasang
+
+Selain ukuran, batasi panjang string, jumlah elemen array, kedalaman JSON bersarang, dan waktu pemrosesan. Satu permintaan yang memicu perulangan atas array sejuta elemen bisa menahan server sama efektifnya dengan body yang besar. Pasang juga batas waktu (timeout) untuk permintaan yang lambat, supaya koneksi yang menggantung nggak menumpuk. Kalau ada unggahan berkas, periksa tipe dan ukurannya, dan jangan percaya nama atau tipe yang dikirim klien.
+
+## Ringkasan
+
+- Tetapkan ukuran body maksimum dan balas 413 begitu terlampaui, tanpa membaca lebih jauh.
+- Mass assignment terjadi saat server menyalin semua bidang dari klien. Hindari dengan daftar bidang yang diizinkan.
+- Daftar yang diizinkan lebih aman daripada daftar yang dilarang, karena bidang baru otomatis tertutup.
+- Batasi juga panjang string, ukuran array, kedalaman JSON, dan waktu pemrosesan.

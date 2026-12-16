@@ -1,0 +1,95 @@
+---
+title: Versioning Tanpa Merusak Klien
+description: Membedakan perubahan yang merusak dan yang aman, memilih versi lewat URL, dan menandai versi lama dengan header Deprecation dan Sunset, dengan pemeriksa perubahan sederhana.
+sidebar:
+  order: 2
+---
+
+API yang sudah dipakai ialah janji. Setiap perubahan bisa merusak klien yang kamu nggak kenal. Versioning ialah cara untuk berubah tanpa mengingkari janji itu.
+
+## Perubahan yang aman dan yang merusak
+
+Menambah sesuatu hampir selalu aman: bidang baru di respons, endpoint baru, parameter opsional baru. Klien yang baik mengabaikan bidang yang nggak dikenalnya. Yang merusak ialah menghapus atau mengganti nama bidang, mengubah tipe, mempersempit nilai yang diterima, mengubah arti sebuah bidang, dan menambah parameter yang wajib.
+
+Fungsi berikut membandingkan dua bentuk respons dan memberi label tiap perbedaan. Ini versi kecil dari alat pemeriksa kontrak yang dipakai tim besar.
+
+```js
+function diffShape(before, after) {
+  const changes = [];
+  for (const key of Object.keys(before)) {
+    if (!(key in after)) changes.push(`BREAKING: ${key} dihapus`);
+    else if (typeof before[key] !== typeof after[key]) {
+      changes.push(`BREAKING: ${key} berubah tipe`);
+    }
+  }
+  for (const key of Object.keys(after)) {
+    if (!(key in before)) changes.push(`aman: ${key} ditambah`);
+  }
+  return changes;
+}
+
+const v1 = { id: 1, name: 'Ani Wijaya', age: 30 };
+const v2 = { id: 1, firstName: 'Ani', lastName: 'Wijaya', age: '30' };
+console.log(diffShape(v1, v2).join('\n'));
+```
+
+```text
+BREAKING: name dihapus
+BREAKING: age berubah tipe
+aman: firstName ditambah
+aman: lastName ditambah
+```
+
+Mengganti `name` menjadi dua bidang kelihatannya rapi, tapi menghapus `name` merusak setiap klien yang membacanya. Solusi aman: tambahkan `firstName` dan `lastName`, tetap kirim `name`, dan umumkan bahwa `name` akan dihapus kemudian.
+
+## Versi di URL
+
+Kalau perubahan yang merusak memang nggak terhindarkan, buat versi baru dan jalankan berdampingan dengan yang lama. Cara paling gampang dipahami dan di-cache ialah menaruh versi di URL: `/v1/users` dan `/v2/users`. Alternatifnya header khusus atau media type, yang lebih "murni" tapi lebih sulit dicoba di browser dan curl. Untuk sebagian besar tim, versi di URL sudah cukup.
+
+```js title="server.js"
+import http from 'node:http';
+
+http
+  .createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/v1/users/1') {
+      res.setHeader('Deprecation', 'true');
+      res.setHeader('Sunset', 'Wed, 30 Jun 2027 00:00:00 GMT');
+      return res.end(JSON.stringify({ id: 1, name: 'Ani Wijaya' }));
+    }
+    if (req.url === '/v2/users/1') {
+      return res.end(JSON.stringify({ id: 1, firstName: 'Ani', lastName: 'Wijaya' }));
+    }
+    res.statusCode = 404;
+    res.end(JSON.stringify({ error: 'not_found' }));
+  })
+  .listen(3000, () => console.log('API on port 3000'));
+```
+
+```text
+API on port 3000
+```
+
+Versi lama menyertakan dua header yang memberi tahu klien. `Deprecation` menandai bahwa versi ini sudah usang, dan `Sunset` memberi tanggal terakhir ia dilayani.
+
+```bash
+curl -si localhost:3000/v1/users/1 | tr -d '\r' | grep -E '^(Deprecation|Sunset)'
+curl -s localhost:3000/v2/users/1; echo
+```
+
+```text
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 00:00:00 GMT
+{"id":1,"firstName":"Ani","lastName":"Wijaya"}
+```
+
+## Mematikan versi lama
+
+Beri waktu yang cukup, ukur siapa yang masih memakai versi lama lewat log, dan hubungi mereka sebelum tanggal sunset. Jangan mematikan versi hanya karena tanggalnya tiba kalau masih ada pemakai besar. Satu versi baru setiap beberapa tahun jauh lebih sehat daripada versi baru setiap bulan, karena tiap versi yang hidup berarti kode tambahan yang harus dirawat.
+
+## Ringkasan
+
+- Menambah bidang atau endpoint aman. Menghapus, mengganti nama, atau mengubah tipe merusak klien.
+- Saat ingin mengganti sesuatu, tambahkan yang baru dulu, pertahankan yang lama, lalu umumkan penghapusannya.
+- Versi di URL paling mudah dipahami dan dicoba. Jalankan versi lama dan baru berdampingan.
+- Tandai versi usang dengan header `Deprecation` dan `Sunset`, dan ukur pemakainya sebelum mematikan.
