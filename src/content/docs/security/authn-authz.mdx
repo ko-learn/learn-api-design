@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Dua pertanyaan keamanan yang sering tertukar: siapa kamu, dan apa yang boleh kamu lakukan? Yang pertama ialah autentikasi, yang kedua otorisasi. API yang rapi memisahkan keduanya, dan membalas dengan kode status yang berbeda.
 
+![Ilustrasi untuk bab Autentikasi dan Otorisasi](../../../assets/chapter-art/security-authn-authz.svg)
+
 ## 401 dan 403
 
 `401 Unauthorized` berarti server nggak tahu siapa kamu: token nggak ada, salah, atau kedaluwarsa. Nama kodenya menyesatkan, karena sebenarnya ia berarti "belum terautentikasi". `403 Forbidden` berarti server tahu siapa kamu, tapi kamu nggak diizinkan. Klien menanggapinya berbeda. Pada 401, ia meminta masuk atau memperbarui token. Pada 403, meminta login ulang nggak akan membantu.

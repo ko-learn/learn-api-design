@@ -7,6 +7,8 @@ sidebar:
 
 Koleksi yang tumbuh nggak boleh dikirim sekaligus. Sejuta baris dalam satu respons membuat server dan klien sama-sama kewalahan. Pagination membaginya menjadi halaman, dan filter membiarkan klien meminta hanya yang dibutuhkan.
 
+![Ilustrasi untuk bab Pagination dan Filter](../../../assets/chapter-art/requests-pagination-filtering.svg)
+
 ## Offset dan limit
 
 Cara paling sederhana: klien menyebut berapa banyak (`limit`) dan mulai dari mana (`offset`). Server memotong daftar sesuai permintaan dan, yang sering terlupa, memberi tahu cara mengambil halaman berikutnya. Server juga harus membatasi `limit` maksimum, kalau nggak, klien bisa meminta semuanya dengan satu angka besar.

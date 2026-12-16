@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Jaringan sering gagal dengan cara yang membingungkan: klien mengirim permintaan, server memprosesnya, tapi jawabannya hilang di jalan. Klien nggak tahu apakah permintaannya berhasil. Mengulang berisiko memproses dua kali. Idempotency menyelesaikan dilema itu.
 
+![Ilustrasi untuk bab Idempotency pada Permintaan POST](../../../assets/chapter-art/reliability-idempotency.svg)
+
 ## Kenapa POST berbahaya diulang
 
 `GET`, `PUT`, dan `DELETE` aman diulang karena hasilnya sama. `POST` nggak punya jaminan itu: dua `POST /payments` bisa menjadi dua pembayaran. Klien yang baik mengulang saat ragu, karena itu satu-satunya cara memastikan permintaan sampai. Tanpa perlindungan, pengulangan yang sopan berubah jadi tagihan ganda.

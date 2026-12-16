@@ -7,6 +7,8 @@ sidebar:
 
 Method dan status code ialah bahasa yang sudah dipahami semua klien, proxy, dan cache. Memakainya sesuai artinya membuat API-mu bisa dipakai tanpa dokumentasi tambahan.
 
+![Ilustrasi untuk bab Method dan Status Code yang Tepat](../../../assets/chapter-art/getting-started-http-methods-status.svg)
+
 ## Method punya arti
 
 Tiap method membawa janji. `GET` hanya membaca dan nggak boleh mengubah apa pun, sehingga aman dipanggil ulang dan boleh di-cache. `POST` membuat resource baru atau memicu proses, dan nggak aman diulang begitu saja. `PUT` mengganti seluruh resource, `PATCH` mengubah sebagian, dan `DELETE` menghapus. Tiga yang terakhir idempoten: memanggilnya dua kali meninggalkan keadaan yang sama dengan sekali.

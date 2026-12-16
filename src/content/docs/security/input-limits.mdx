@@ -7,6 +7,8 @@ sidebar:
 
 Input yang nggak dibatasi ialah undangan. Klien bisa mengirim body sebesar berapa pun, atau menyelipkan bidang yang seharusnya nggak bisa diubah. Dua kebiasaan sederhana menutup sebagian besar celah itu: membatasi ukuran, dan menerima bidang berdasarkan daftar yang diizinkan.
 
+![Ilustrasi untuk bab Batas Input dan Mass Assignment](../../../assets/chapter-art/security-input-limits.svg)
+
 ## Batasi ukuran body
 
 Server yang membaca seluruh body ke memori tanpa batas bisa dilumpuhkan dengan satu permintaan raksasa. Tetapkan ukuran maksimum yang masuk akal untuk endpoint itu, dan tolak sisanya dengan `413 Content Too Large` begitu batas terlewati, tanpa membaca lebih jauh.

@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Merancang API dimulai dari pertanyaan: benda apa yang dikelola sistem ini? Jawabannya menjadi resource, dan URL ialah alamatnya. Kalau alamatnya konsisten, orang bisa menebak URL berikutnya tanpa membuka dokumentasi.
 
+![Ilustrasi untuk bab Resource dan URL](../../../assets/chapter-art/getting-started-resources-urls.svg)
+
 ## Resource ialah kata benda
 
 URL menunjuk ke sesuatu, bukan ke tindakan. Tindakannya sudah dibawa oleh method HTTP, yang dibahas di bab berikutnya. Jadi `GET /orders` lebih baik daripada `GET /getOrders`, dan `POST /orders` lebih baik daripada `POST /createOrder`. Pakai bentuk jamak untuk koleksi, dan identitas di path untuk satu anggota: `/orders/2`.

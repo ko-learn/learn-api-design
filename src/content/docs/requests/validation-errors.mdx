@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Setiap input dari luar harus dianggap nggak bisa dipercaya, termasuk dari klien milikmu sendiri. Validasi di pintu masuk menjaga data tetap bersih dan memberi klien pesan yang berguna.
 
+![Ilustrasi untuk bab Validasi Input](../../../assets/chapter-art/requests-validation-errors.svg)
+
 ## Dua jenis kesalahan
 
 Ada dua kegagalan yang berbeda, dan statusnya pun berbeda. Kalau isi permintaan bukan JSON yang valid, server bahkan nggak bisa membacanya: balas `400 Bad Request`. Kalau JSON-nya valid tapi nilainya salah, misalnya `qty` bernilai negatif, balas `422 Unprocessable Content`. Sebagian tim memakai 400 untuk keduanya. Yang penting kamu konsisten dan memberi tahu klien apa yang salah.

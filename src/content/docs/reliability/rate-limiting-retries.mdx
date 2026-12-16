@@ -7,6 +7,8 @@ sidebar:
 
 Tanpa pembatas, satu klien yang berulah bisa menghabiskan kapasitas semua orang. Rate limiting melindungi server, dan retry yang sopan melindungi klien dari kegagalan sementara. Dua-duanya perlu dirancang bersama.
 
+![Ilustrasi untuk bab Rate Limiting dan Retry yang Sopan](../../../assets/chapter-art/reliability-rate-limiting-retries.svg)
+
 ## Token bucket
 
 Bayangkan ember berisi token. Tiap permintaan mengambil satu token. Ember diisi kembali dengan laju tetap, misalnya satu token per detik, sampai penuh. Kalau ember kosong, permintaan ditolak. Model ini mengizinkan ledakan singkat (selama masih ada token) sambil membatasi laju rata-rata.
