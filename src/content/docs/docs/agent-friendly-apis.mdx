@@ -1,44 +1,44 @@
 ---
-title: API yang Ramah untuk AI Agent
-description: Merancang API dan tool yang mudah dipakai model bahasa, dengan nama yang jelas, nilai terbatas, respons kecil, pesan error yang bisa ditindaklanjuti, dan pemeriksaan otomatis atas skemanya.
+title: "APIs That Work Well for AI Agents"
+description: "Design APIs and tools that language models can use easily, with clear names, limited values, small responses, error messages you can act on, and automatic checks of the schema."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-AI agent semakin sering menjadi klien API-mu. Ia membaca deskripsi, memilih endpoint, dan menyusun parameter dari teks. Hal yang membuat API enak dipakai manusia, yaitu nama jelas dan error yang informatif, ternyata juga yang membuat agent bekerja dengan benar.
+AI agents are more and more often the client of your API. They read descriptions, pick endpoints, and build parameters from text. What makes an API pleasant for people, clear names and informative errors, turns out to be what makes agents work correctly too.
 
-![Ilustrasi untuk bab API yang Ramah untuk AI Agent](../../../assets/chapter-art/docs-agent-friendly-apis.svg)
+![Illustration for the chapter APIs That Work Well for AI Agents](../../../assets/chapter-art/docs-agent-friendly-apis.svg)
 
-## Nama dan deskripsi ialah antarmuka
+## Names and descriptions are the interface
 
-Manusia bisa menebak maksud `proc` dari konteks. Agent hanya punya nama dan deskripsi. Nama yang samar seperti `process` atau `handle` membuatnya salah pilih. Nama yang menyebut tindakan dan objeknya, seperti `cancel_order`, membuatnya benar. Deskripsi harus menyebut kapan tool dipakai dan kapan jangan, bukan mengulang namanya.
+A person can guess what `proc` means from context. An agent only has the name and the description. A vague name like `process` or `handle` makes it pick wrong. A name that states the action and its object, like `cancel_order`, makes it pick right. The description should say when to use the tool and when not to, instead of repeating the name.
 
-Tool biasanya digambarkan sebagai skema JSON. Contoh di bawah menunjukkan tiga ciri yang baik: nama spesifik, setiap parameter punya deskripsi, dan nilai yang terbatas dinyatakan sebagai `enum`.
+Tools are usually described as a JSON schema. The example below shows three good traits: a specific name, a description on every parameter, and limited values expressed as an `enum`.
 
 ```json title="tool.json"
 {
   "name": "cancel_order",
-  "description": "Membatalkan pesanan yang belum dikirim. Jangan dipakai untuk pesanan yang sudah berstatus shipped.",
+  "description": "Cancels an order that has not shipped yet. Do not use it for orders already in the shipped status.",
   "parameters": {
     "type": "object",
     "required": ["order_id", "reason"],
     "properties": {
-      "order_id": { "type": "integer", "description": "Id pesanan yang akan dibatalkan." },
+      "order_id": { "type": "integer", "description": "Id of the order to cancel." },
       "reason": {
         "type": "string",
         "enum": ["customer_request", "out_of_stock", "fraud"],
-        "description": "Alasan pembatalan."
+        "description": "Reason for the cancellation."
       }
     }
   }
 }
 ```
 
-## Pemeriksa skema otomatis
+## An automatic schema checker
 
-Daripada mengandalkan ingatan, tulis pemeriksa kecil yang menegakkan kebiasaan ini. Skrip berikut membaca definisi tool dan melaporkan pelanggaran.
+Instead of relying on memory, write a small checker that enforces these habits. The script below reads a tool definition and reports violations.
 
 ```js
 import fs from 'node:fs';
@@ -47,40 +47,40 @@ const tool = JSON.parse(fs.readFileSync('tool.json', 'utf8'));
 const issues = [];
 const vague = ['process', 'handle', 'do', 'run', 'manage'];
 
-if (vague.some((word) => tool.name.startsWith(word))) issues.push('nama terlalu samar');
-if (tool.description.length < 30) issues.push('deskripsi terlalu pendek');
+if (vague.some((word) => tool.name.startsWith(word))) issues.push('name is too vague');
+if (tool.description.length < 30) issues.push('description is too short');
 for (const [name, spec] of Object.entries(tool.parameters.properties)) {
-  if (!spec.description) issues.push(`parameter ${name} tanpa deskripsi`);
+  if (!spec.description) issues.push(`parameter ${name} has no description`);
 }
 const count = Object.keys(tool.parameters.properties).length;
-if (count > 6) issues.push(`terlalu banyak parameter (${count})`);
+if (count > 6) issues.push(`too many parameters (${count})`);
 
-console.log(issues.length === 0 ? 'skema memenuhi checklist' : issues.join('\n'));
+console.log(issues.length === 0 ? 'schema meets the checklist' : issues.join('\n'));
 ```
 
 ```text
-skema memenuhi checklist
+schema meets the checklist
 ```
 
-Cobalah menghapus satu deskripsi parameter dari `tool.json` dan jalankan lagi. Pemeriksa akan menunjuknya. Alat seperti ini murah, dan bisa dijalankan di CI untuk semua tool yang kamu sediakan.
+Try deleting one parameter description from `tool.json` and run it again. The checker will point it out. A tool like this is cheap, and you can run it in CI for every tool you offer.
 
-## Respons yang kecil dan error yang bisa ditindaklanjuti
+## Small responses and errors you can act on
 
-Agent punya konteks terbatas. Respons yang mengembalikan seratus bidang yang nggak relevan menghabiskan ruangnya dan mengaburkan jawaban. Sediakan parameter untuk memilih bidang, batasi ukuran halaman dengan bawaan kecil, dan jangan mengirim data mentah yang cuma dibutuhkan manusia.
+An agent has limited context. A response that returns a hundred irrelevant fields uses up that room and blurs the answer. Offer a parameter to choose fields, cap the page size with a small default, and don't send raw data that only a person needs.
 
-Error pun harus bisa ditindaklanjuti. Pesan `invalid request` membuat agent menebak. Pesan "reason harus salah satu dari customer_request, out_of_stock, fraud" membuatnya memperbaiki dirinya sendiri pada percobaan berikutnya, tanpa campur tangan siapa pun. Ini alasan lain kenapa kode error yang stabil dan pesan yang menyebut cara memperbaikinya, dari bab format error, jadi investasi yang berbayar dua kali.
+Errors should be actionable too. A message like `invalid request` makes the agent guess. A message like "reason must be one of customer_request, out_of_stock, fraud" lets it fix itself on the next try, with nobody's help. This is another reason why stable error codes and messages that say how to fix things, from the error format chapter, pay off twice.
 
-## Pengaman untuk tindakan berbahaya
+## Guardrails for dangerous actions
 
-Tool yang mengubah keadaan perlu lapisan ekstra. Sediakan mode `dry_run` yang melaporkan apa yang akan terjadi tanpa melakukannya, wajibkan idempotency key supaya percobaan ulang aman, dan pisahkan tool baca dari tool tulis supaya izinnya bisa dibedakan. Tool yang membatalkan, menghapus, atau mengirim uang sebaiknya butuh persetujuan manusia.
+A tool that changes state needs an extra layer. Offer a `dry_run` mode that reports what would happen without doing it, require an idempotency key so retries are safe, and keep read tools apart from write tools so permissions can differ. A tool that cancels, deletes, or sends money should require a human's approval.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Saat agent diminta membuat tool atau endpoint baru, bagikan checklist ini sebagai bagian dari tugas: nama spesifik, deskripsi yang menyebut kapan dipakai, parameter terdokumentasi, nilai terbatas sebagai enum, dan error yang bisa ditindaklanjuti. Lalu jalankan pemeriksa skema sebelum menerima hasilnya.
+<Aside type="tip" title="If an AI agent does the work">
+When you ask an agent to create a new tool or endpoint, include this checklist in the task: a specific name, a description that says when to use it, documented parameters, limited values as an enum, and errors you can act on. Then run the schema checker before accepting the result.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Bagi agent, nama dan deskripsi ialah antarmuka. Gunakan nama spesifik dan deskripsi yang menyebut kapan tool dipakai.
-- Nyatakan nilai terbatas sebagai `enum`, dan dokumentasikan setiap parameter.
-- Kirim respons kecil dan error yang menyebut cara memperbaikinya.
-- Tool yang mengubah keadaan butuh dry run, idempotency key, dan izin yang terpisah dari tool baca.
+- For an agent, names and descriptions are the interface. Use specific names and descriptions that say when to use the tool.
+- Express limited values as an `enum`, and document every parameter.
+- Send small responses and errors that say how to fix the problem.
+- A tool that changes state needs a dry run, an idempotency key, and permissions separate from read tools.

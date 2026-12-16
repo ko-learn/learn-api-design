@@ -1,45 +1,45 @@
 ---
-title: Deprecation dan Changelog
-description: Menghentikan fitur API dengan sopan lewat pengumuman, header Sunset, masa transisi, dan changelog yang jujur, supaya pengguna punya waktu bermigrasi tanpa kejutan.
+title: "Deprecation and Changelogs"
+description: "Retire API features politely with an announcement, a Sunset header, a transition period, and an honest changelog, so users have time to migrate without surprises."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Setiap API akhirnya punya bagian yang ingin dipensiunkan. Cara mematikannya menentukan apakah pengguna merasa dihargai atau dikhianati. Intinya: beri tahu lebih awal, jelas, dan beri waktu.
+Every API eventually has a part you want to retire. How you shut it down decides whether users feel respected or betrayed. The gist: tell people early, be clear, and give them time.
 
-![Ilustrasi untuk bab Deprecation dan Changelog](../../../assets/chapter-art/docs-deprecation-changelog.svg)
+![Illustration for the chapter Deprecation and Changelogs](../../../assets/chapter-art/docs-deprecation-changelog.svg)
 
-## Tahapan penghentian
+## Stages of retirement
 
-Penghentian yang baik bergerak dalam tahap, bukan satu hari mati. Pertama, umumkan bahwa fitur itu deprecated dan sebut penggantinya. Kedua, tandai di respons supaya klien otomatis terlihat. Ketiga, pantau penggunaannya. Keempat, sebelum dimatikan, hubungi pengguna yang masih memakai. Terakhir, matikan di tanggal yang sudah diumumkan.
+A good retirement moves in stages, not one day of death. First, announce that the feature is deprecated and name its replacement. Second, mark it in responses so clients see it automatically. Third, watch how it's used. Fourth, before shutting it down, contact the users who still depend on it. Last, switch it off on the date you announced.
 
-## Menandai di respons
+## Marking it in responses
 
-Header HTTP standar membantu klien dan alat mendeteksi penghentian tanpa membaca blog. Header `Deprecation` menandai bahwa endpoint sudah dihentikan, dan `Sunset` memberi tanggal pemadamannya. Header `Link` bisa menunjuk ke panduan migrasi.
+Standard HTTP headers help clients and tools detect a deprecation without reading a blog. The `Deprecation` header says the endpoint has been deprecated, and `Sunset` gives the date it goes dark. A `Link` header can point to a migration guide.
 
 ```text title="Respons dari endpoint yang dihentikan"
 HTTP/1.1 200 OK
 Deprecation: true
 Sunset: Wed, 01 Jul 2027 00:00:00 GMT
-Link: <https://api.contoh.id/docs/migrasi-v2>; rel="deprecation"
+Link: <https://api.example.com/docs/migrate-v2>; rel="deprecation"
 Content-Type: application/json
 ```
 
-Klien yang memantau header ini bisa memperingatkan pengembangnya jauh sebelum tanggal pemadaman. Itu jauh lebih baik daripada mereka mengetahuinya saat aplikasi mendadak berhenti.
+A client that watches these headers can warn its developers well before the shutdown date. That is much better than finding out when the app suddenly stops.
 
-## Memantau siapa yang masih memakai
+## Watching who still uses it
 
-Sebelum mematikan, hitung permintaan ke endpoint lama per klien. Contoh sederhana mengelompokkan log akses menurut kunci API.
+Before shutting something down, count the requests to the old endpoint per client. The simple example below groups an access log by API key.
 
 ```js
 const log = [
-  { key: 'toko-a', path: '/v1/orders' },
-  { key: 'toko-b', path: '/v2/orders' },
-  { key: 'toko-a', path: '/v1/orders' },
-  { key: 'toko-c', path: '/v1/orders' },
-  { key: 'toko-a', path: '/v1/products' },
+  { key: 'shop-a', path: '/v1/orders' },
+  { key: 'shop-b', path: '/v2/orders' },
+  { key: 'shop-a', path: '/v1/orders' },
+  { key: 'shop-c', path: '/v1/orders' },
+  { key: 'shop-a', path: '/v1/products' },
 ];
 
 const stillOnOld = {};
@@ -52,36 +52,36 @@ console.log(stillOnOld);
 ```
 
 ```text
-{ 'toko-a': 3, 'toko-c': 1 }
+{ 'shop-a': 3, 'shop-c': 1 }
 ```
 
-Dua klien masih memakai versi lama, dan `toko-a` paling banyak. Mereka yang perlu dihubungi langsung. Mematikan tanpa memeriksa ini ialah cara tercepat membuat pelanggan marah.
+Two clients still use the old version, and `shop-a` uses it the most. Those are the ones to contact directly. Shutting down without checking this is the fastest way to make customers angry.
 
-## Changelog yang berguna
+## A changelog that helps
 
-Changelog harus ditulis untuk pengguna API, bukan untuk tim internal. Kelompokkan menurut jenis, sebut tanggal, dan tandai jelas yang merusak. Satu entri yang baik menyebut apa yang berubah, kenapa, dan apa yang perlu dilakukan pengguna.
+A changelog should be written for the people who use the API, not for the internal team. Group entries by type, give the date, and clearly mark what breaks. A good entry says what changed, why, and what users need to do.
 
 ```text title="Contoh entri"
 2027-01-15
-Dihentikan: GET /v1/orders. Gunakan GET /v2/orders.
-  Perbedaan: kolom "total" kini berupa objek { amount, currency }.
-  Dimatikan pada: 2027-07-01.
-Ditambah: parameter ?status= pada GET /v2/orders.
+Deprecated: GET /v1/orders. Use GET /v2/orders.
+  Difference: the "total" field is now an object { amount, currency }.
+  Switched off on: 2027-07-01.
+Added: the ?status= parameter on GET /v2/orders.
 ```
 
-Entri seperti itu menjawab pertanyaan yang pasti muncul sebelum ditanyakan.
+An entry like that answers the question that is sure to come before anyone asks it.
 
-## Pertahankan janji
+## Keep your promise
 
-Kalau kamu menjanjikan tanggal, tepati. Memperpanjang boleh, memajukan merusak kepercayaan. Pengguna yang pernah dikejutkan akan menghindari API-mu di proyek berikutnya.
+If you promise a date, keep it. Extending is fine, moving it earlier destroys trust. A user who has been surprised once will avoid your API in their next project.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Kalau agent diminta menghapus endpoint lama, minta ia memeriksa log penggunaan lebih dulu, menambahkan header `Deprecation` dan `Sunset`, dan menulis entri changelog. Menghapus langsung tanpa masa transisi harus ditolak.
+<Aside type="tip" title="If an AI agent does the work">
+When an agent is asked to delete an old endpoint, ask it to check the usage logs first, add the `Deprecation` and `Sunset` headers, and write a changelog entry. Deleting right away with no transition period should be rejected.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Hentikan bertahap: umumkan, tandai di respons, pantau, hubungi pengguna, lalu matikan.
-- Header `Deprecation`, `Sunset`, dan `Link` memberi tahu klien secara otomatis.
-- Pantau siapa yang masih memakai endpoint lama sebelum mematikannya.
-- Tulis changelog untuk pengguna dengan tanggal, perbedaan, dan langkah yang harus dilakukan.
+- Retire in stages: announce, mark in responses, watch usage, contact users, then switch off.
+- The `Deprecation`, `Sunset`, and `Link` headers tell clients automatically.
+- Watch who still uses the old endpoint before you shut it down.
+- Write the changelog for users, with dates, what differs, and the steps they must take.

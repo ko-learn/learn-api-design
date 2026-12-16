@@ -1,37 +1,37 @@
 ---
-title: Validasi Input
-description: Memeriksa input di batas sistem dengan aturan yang jelas, mengembalikan 400 untuk JSON rusak dan 422 untuk nilai yang salah, serta melaporkan semua kesalahan sekaligus.
+title: "Input Validation"
+description: "Check input at the edge of the system with clear rules, return 400 for broken JSON and 422 for wrong values, and report all the errors at once."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Setiap input dari luar harus dianggap nggak bisa dipercaya, termasuk dari klien milikmu sendiri. Validasi di pintu masuk menjaga data tetap bersih dan memberi klien pesan yang berguna.
+Every input from outside must be treated as untrusted, including from your own clients. Validating at the door keeps data clean and gives clients useful messages.
 
-![Ilustrasi untuk bab Validasi Input](../../../assets/chapter-art/requests-validation-errors.svg)
+![Illustration for the chapter Input Validation](../../../assets/chapter-art/requests-validation-errors.svg)
 
-## Dua jenis kesalahan
+## Two kinds of errors
 
-Ada dua kegagalan yang berbeda, dan statusnya pun berbeda. Kalau isi permintaan bukan JSON yang valid, server bahkan nggak bisa membacanya: balas `400 Bad Request`. Kalau JSON-nya valid tapi nilainya salah, misalnya `qty` bernilai negatif, balas `422 Unprocessable Content`. Sebagian tim memakai 400 untuk keduanya. Yang penting kamu konsisten dan memberi tahu klien apa yang salah.
+There are two different failures, and their statuses differ too. If the request body isn't valid JSON, the server can't even read it: reply `400 Bad Request`. If the JSON is valid but a value is wrong, for example a negative `qty`, reply `422 Unprocessable Content`. Some teams use 400 for both. What matters is being consistent and telling the client what is wrong.
 
-## Aturan yang bisa dites
+## Rules you can test
 
-Pisahkan aturan validasi dari server supaya bisa dites tersendiri. Fungsi berikut memeriksa pesanan dan mengumpulkan semua kesalahan, bukan berhenti di yang pertama. Klien yang mengirim tiga kesalahan sebaiknya mendapat tiga pesan dalam satu respons, bukan tiga kali bolak-balik.
+Keep the validation rules separate from the server so they can be tested on their own. The function below checks an order and collects all the errors, instead of stopping at the first. A client that sends three mistakes should get three messages in one response, not three round trips.
 
 ```js
 function validateOrder(input) {
   const errors = [];
   if (typeof input.item !== 'string' || input.item.trim() === '') {
-    errors.push({ field: 'item', message: 'wajib berupa teks yang nggak kosong' });
+    errors.push({ field: 'item', message: 'must be non-empty text' });
   }
   if (!Number.isInteger(input.qty) || input.qty < 1 || input.qty > 100) {
-    errors.push({ field: 'qty', message: 'wajib bilangan bulat antara 1 dan 100' });
+    errors.push({ field: 'qty', message: 'must be a whole number between 1 and 100' });
   }
   return errors;
 }
 
-console.log(validateOrder({ item: 'kopi', qty: 2 }));
+console.log(validateOrder({ item: 'coffee', qty: 2 }));
 console.log(validateOrder({ item: '', qty: 0.5 }).map((e) => e.field));
 console.log(validateOrder({}).length);
 ```
@@ -42,11 +42,11 @@ console.log(validateOrder({}).length);
 2
 ```
 
-Perhatikan `Number.isInteger`: nilai `'2'` (string) dan `2.5` sama-sama ditolak. JavaScript sering melonggarkan tipe secara diam-diam, jadi periksa tipenya secara eksplisit.
+Notice `Number.isInteger`: both `'2'` (a string) and `2.5` are rejected. JavaScript often loosens types silently, so check the type explicitly.
 
-## Memakainya di server
+## Using it in the server
 
-Server memanggil fungsi yang sama dan mengubah hasilnya menjadi respons.
+The server calls the same function and turns the result into a response.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -54,10 +54,10 @@ import http from 'node:http';
 function validateOrder(input) {
   const errors = [];
   if (typeof input.item !== 'string' || input.item.trim() === '') {
-    errors.push({ field: 'item', message: 'wajib berupa teks yang nggak kosong' });
+    errors.push({ field: 'item', message: 'must be non-empty text' });
   }
   if (!Number.isInteger(input.qty) || input.qty < 1 || input.qty > 100) {
-    errors.push({ field: 'qty', message: 'wajib bilangan bulat antara 1 dan 100' });
+    errors.push({ field: 'qty', message: 'must be a whole number between 1 and 100' });
   }
   return errors;
 }
@@ -91,8 +91,8 @@ API on port 3000
 
 ```bash
 post() { curl -s -o /dev/null -w '%{http_code}\n' -X POST -d "$1" localhost:3000/orders; }
-post '{"item":"kopi","qty":2}'
-post '{"item":"kopi",'
+post '{"item":"coffee","qty":2}'
+post '{"item":"coffee",'
 post '{"item":"","qty":0}'
 ```
 
@@ -102,21 +102,21 @@ post '{"item":"","qty":0}'
 422
 ```
 
-Hasilnya sesuai: pesanan valid diterima, JSON rusak mendapat 400, dan nilai yang salah mendapat 422.
+The results match: a valid order is accepted, broken JSON gets 400, and a wrong value gets 422.
 
-<Aside type="caution" title="Validasi di klien nggak cukup">
-Pemeriksaan di formulir hanya demi kenyamanan pengguna. Siapa pun bisa memanggil API-mu langsung dengan curl dan melewatinya. Aturan yang menjaga integritas data harus selalu dijalankan di server.
+<Aside type="caution" title="Validation on the client isn't enough">
+Checks in a form are only for the user's convenience. Anyone can call your API directly with curl and skip them. Rules that protect data integrity must always run on the server.
 </Aside>
 
-## Normalisasi sebelum memeriksa
+## Normalize before checking
 
-Selain menolak, kamu juga bisa merapikan. Potong spasi di awal dan akhir teks, ubah huruf email menjadi huruf kecil, dan buang bidang yang nggak dikenal. Tapi lakukan itu secara terbuka dan konsisten, bukan diam-diam mengubah nilai yang akan mengejutkan klien. Aturan yang aman: normalisasi hal yang sepele, tolak hal yang ambigu.
+Besides rejecting, you can also tidy up. Trim spaces from the start and end of text, lowercase an email address, and drop fields you don't recognize. But do it openly and consistently, not by silently changing values in ways that will surprise clients. A safe rule: normalize the trivial, reject the ambiguous.
 
-Satu lagi, periksa batas atas, bukan cuma batas bawah. Teks tanpa panjang maksimum, atau angka tanpa rentang, ialah pintu masuk bagi data yang merusak tampilan, laporan, atau penyimpanan. Bab batas input membahas sisi keamanannya lebih jauh.
+One more thing: check the upper limit, not just the lower one. Text with no maximum length, or a number with no range, is an entry point for data that breaks displays, reports, or storage. The chapter on input limits covers the security side further.
 
-## Ringkasan
+## Summary
 
-- JSON rusak mendapat 400. JSON valid dengan nilai yang salah mendapat 422.
-- Kumpulkan semua kesalahan dalam satu respons, masing-masing dengan nama bidang dan pesan.
-- Periksa tipe secara eksplisit, karena JavaScript mudah melonggarkan tipe tanpa peringatan.
-- Validasi di server wajib ada, apa pun yang sudah diperiksa di klien.
+- Broken JSON gets 400. Valid JSON with a wrong value gets 422.
+- Collect all the errors in one response, each with a field name and a message.
+- Check types explicitly, because JavaScript loosens types easily without warning.
+- Server-side validation is required, whatever has already been checked on the client.

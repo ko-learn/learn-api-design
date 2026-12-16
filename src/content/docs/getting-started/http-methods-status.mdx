@@ -1,39 +1,39 @@
 ---
-title: Method dan Status Code yang Tepat
-description: Memilih method HTTP berdasarkan artinya (aman, idempoten), mengembalikan status code yang jujur seperti 201 dan 204, dan menyertakan header Location pada resource baru.
+title: "The Right Method and Status Code"
+description: "Choose HTTP methods by what they mean (safe, idempotent), return honest status codes like 201 and 204, and include a Location header on new resources."
 sidebar:
   order: 2
 ---
 
-Method dan status code ialah bahasa yang sudah dipahami semua klien, proxy, dan cache. Memakainya sesuai artinya membuat API-mu bisa dipakai tanpa dokumentasi tambahan.
+Methods and status codes are a language that every client, proxy, and cache already understands. Use them as they were meant, and your API can be used without extra documentation.
 
-![Ilustrasi untuk bab Method dan Status Code yang Tepat](../../../assets/chapter-art/getting-started-http-methods-status.svg)
+![Illustration for the chapter The Right Method and Status Code](../../../assets/chapter-art/getting-started-http-methods-status.svg)
 
-## Method punya arti
+## Methods have meanings
 
-Tiap method membawa janji. `GET` hanya membaca dan nggak boleh mengubah apa pun, sehingga aman dipanggil ulang dan boleh di-cache. `POST` membuat resource baru atau memicu proses, dan nggak aman diulang begitu saja. `PUT` mengganti seluruh resource, `PATCH` mengubah sebagian, dan `DELETE` menghapus. Tiga yang terakhir idempoten: memanggilnya dua kali meninggalkan keadaan yang sama dengan sekali.
+Each method carries a promise. `GET` only reads and must not change anything, so it is safe to call again and may be cached. `POST` creates a new resource or triggers a process, and isn't safe to repeat blindly. `PUT` replaces a whole resource, `PATCH` changes part of it, and `DELETE` removes it. The last three are idempotent: calling one twice leaves the same state as calling it once.
 
-Janji ini penting karena infrastruktur bergantung padanya. Crawler boleh membuka semua `GET`, jadi kalau `GET /orders/2/delete` menghapus pesanan, satu kunjungan mesin pencari bisa menguras datamu.
+These promises matter because infrastructure relies on them. A crawler is allowed to open every `GET`, so if `GET /orders/2/delete` deletes an order, one visit from a search engine could wipe your data.
 
-## Status code yang jujur
+## Honest status codes
 
-Kode status memberi tahu hasilnya sebelum klien membaca isi. Kelompoknya mudah diingat: 2xx berhasil, 3xx pindah, 4xx kesalahan klien, 5xx kesalahan server. Pilih yang paling spesifik:
+A status code tells the result before the client reads the body. The groups are easy to remember: 2xx succeeded, 3xx moved, 4xx client error, 5xx server error. Pick the most specific one:
 
-- `200 OK` untuk pembacaan atau perubahan yang berhasil dan mengembalikan isi.
-- `201 Created` setelah `POST` yang membuat resource, disertai header `Location` ke alamat barunya.
-- `204 No Content` kalau berhasil dan nggak ada isi untuk dikembalikan, biasanya setelah `DELETE`.
-- `404 Not Found` kalau resource nggak ada.
+- `200 OK` for a successful read or change that returns a body.
+- `201 Created` after a `POST` that creates a resource, with a `Location` header pointing to its new address.
+- `204 No Content` when it worked and there is nothing to return, usually after a `DELETE`.
+- `404 Not Found` when the resource doesn't exist.
 
-Jangan membalas `200` dengan isi `{"success": false}`. Klien, log, dan monitoring membaca kode status, bukan isi, dan semuanya akan mengira permintaan itu sukses.
+Don't reply `200` with a body of `{"success": false}`. Clients, logs, and monitoring read the status code, not the body, and all of them will think the request succeeded.
 
-## Server contoh
+## A sample server
 
-Server ini menyimpan pesanan di memori dan mendukung `POST` serta `DELETE`.
+This server keeps orders in memory and supports `POST` and `DELETE`.
 
 ```js title="server.js"
 import http from 'node:http';
 
-const orders = new Map([[1, { id: 1, item: 'kopi', qty: 2 }]]);
+const orders = new Map([[1, { id: 1, item: 'coffee', qty: 2 }]]);
 let nextId = 2;
 
 http
@@ -71,10 +71,10 @@ http
 API on port 3000
 ```
 
-Membuat pesanan mengembalikan 201 dan alamat resource barunya:
+Creating an order returns 201 and the address of the new resource:
 
 ```bash
-curl -si -X POST -H 'Content-Type: application/json' -d '{"item":"teh","qty":3}' localhost:3000/orders | tr -d '\r' | grep -E '^(HTTP|Location)'
+curl -si -X POST -H 'Content-Type: application/json' -d '{"item":"tea","qty":3}' localhost:3000/orders | tr -d '\r' | grep -E '^(HTTP|Location)'
 ```
 
 ```text
@@ -82,7 +82,7 @@ HTTP/1.1 201 Created
 Location: /orders/2
 ```
 
-Menghapus mengembalikan 204 tanpa isi, dan membaca ulang memberi 404:
+Deleting returns 204 with no body, and reading it again gives 404:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X DELETE localhost:3000/orders/2
@@ -96,11 +96,11 @@ curl -s -o /dev/null -w '%{http_code}\n' -X DELETE localhost:3000/orders/2
 404
 ```
 
-Perhatikan hasil ketiga: menghapus sesuatu yang sudah terhapus mengembalikan 404. Beberapa tim memilih 204 supaya `DELETE` benar-benar idempoten dari sisi klien. Kedua pilihan sah, yang penting konsisten dan terdokumentasi.
+Look at the third result: deleting something that is already deleted returns 404. Some teams choose 204 so that `DELETE` is truly idempotent from the client's side. Both choices are valid. What matters is being consistent and documenting it.
 
-## Ringkasan
+## Summary
 
-- `GET` aman dan boleh di-cache. `PUT` dan `DELETE` idempoten. `POST` nggak aman diulang begitu saja.
-- Gunakan 201 dengan header `Location` untuk resource baru, 204 untuk sukses tanpa isi, dan 404 untuk yang nggak ada.
-- Jangan membalas 200 dengan isi yang menyatakan gagal, karena klien dan monitoring membaca kode status.
-- Pilih perilaku `DELETE` untuk resource yang sudah hilang, lalu pertahankan konsistensinya.
+- `GET` is safe and may be cached. `PUT` and `DELETE` are idempotent. `POST` isn't safe to repeat blindly.
+- Use 201 with a `Location` header for new resources, 204 for success with no body, and 404 for things that don't exist.
+- Don't reply 200 with a body that says it failed, because clients and monitoring read the status code.
+- Decide how `DELETE` behaves for a resource that is already gone, then keep it consistent.

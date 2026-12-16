@@ -1,31 +1,31 @@
 ---
-title: Versioning Tanpa Merusak Klien
-description: Membedakan perubahan yang merusak dan yang aman, memilih versi lewat URL, dan menandai versi lama dengan header Deprecation dan Sunset, dengan pemeriksa perubahan sederhana.
+title: "Versioning Without Breaking Clients"
+description: "Tell breaking changes from safe ones, pick a version through the URL, and mark old versions with the Deprecation and Sunset headers, with a simple change checker."
 sidebar:
   order: 2
 ---
 
-API yang sudah dipakai ialah janji. Setiap perubahan bisa merusak klien yang kamu nggak kenal. Versioning ialah cara untuk berubah tanpa mengingkari janji itu.
+An API that is in use is a promise. Any change can break a client you've never met. Versioning is how you change without breaking that promise.
 
-![Ilustrasi untuk bab Versioning Tanpa Merusak Klien](../../../assets/chapter-art/contract-versioning.svg)
+![Illustration for the chapter Versioning Without Breaking Clients](../../../assets/chapter-art/contract-versioning.svg)
 
-## Perubahan yang aman dan yang merusak
+## Safe and breaking changes
 
-Menambah sesuatu hampir selalu aman: bidang baru di respons, endpoint baru, parameter opsional baru. Klien yang baik mengabaikan bidang yang nggak dikenalnya. Yang merusak ialah menghapus atau mengganti nama bidang, mengubah tipe, mempersempit nilai yang diterima, mengubah arti sebuah bidang, dan menambah parameter yang wajib.
+Adding something is almost always safe: a new response field, a new endpoint, a new optional parameter. A good client ignores fields it doesn't recognize. What breaks things is removing or renaming a field, changing a type, narrowing the values you accept, changing what a field means, and adding a required parameter.
 
-Fungsi berikut membandingkan dua bentuk respons dan memberi label tiap perbedaan. Ini versi kecil dari alat pemeriksa kontrak yang dipakai tim besar.
+The function below compares two response shapes and labels each difference. It's a small version of the contract checkers that big teams use.
 
 ```js
 function diffShape(before, after) {
   const changes = [];
   for (const key of Object.keys(before)) {
-    if (!(key in after)) changes.push(`BREAKING: ${key} dihapus`);
+    if (!(key in after)) changes.push(`BREAKING: ${key} removed`);
     else if (typeof before[key] !== typeof after[key]) {
-      changes.push(`BREAKING: ${key} berubah tipe`);
+      changes.push(`BREAKING: ${key} changed type`);
     }
   }
   for (const key of Object.keys(after)) {
-    if (!(key in before)) changes.push(`aman: ${key} ditambah`);
+    if (!(key in before)) changes.push(`safe: ${key} added`);
   }
   return changes;
 }
@@ -36,17 +36,17 @@ console.log(diffShape(v1, v2).join('\n'));
 ```
 
 ```text
-BREAKING: name dihapus
-BREAKING: age berubah tipe
-aman: firstName ditambah
-aman: lastName ditambah
+BREAKING: name removed
+BREAKING: age changed type
+safe: firstName added
+safe: lastName added
 ```
 
-Mengganti `name` menjadi dua bidang kelihatannya rapi, tapi menghapus `name` merusak setiap klien yang membacanya. Solusi aman: tambahkan `firstName` dan `lastName`, tetap kirim `name`, dan umumkan bahwa `name` akan dihapus kemudian.
+Replacing `name` with two fields looks tidy, but removing `name` breaks every client that reads it. The safe fix: add `firstName` and `lastName`, keep sending `name`, and announce that `name` will be removed later.
 
-## Versi di URL
+## Versions in the URL
 
-Kalau perubahan yang merusak memang nggak terhindarkan, buat versi baru dan jalankan berdampingan dengan yang lama. Cara paling gampang dipahami dan di-cache ialah menaruh versi di URL: `/v1/users` dan `/v2/users`. Alternatifnya header khusus atau media type, yang lebih "murni" tapi lebih sulit dicoba di browser dan curl. Untuk sebagian besar tim, versi di URL sudah cukup.
+When a breaking change really can't be avoided, create a new version and run it next to the old one. The easiest approach to understand and to cache is to put the version in the URL: `/v1/users` and `/v2/users`. The alternatives are a custom header or a media type, which are "purer" but harder to try in a browser and with curl. For most teams, a version in the URL is enough.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -72,7 +72,7 @@ http
 API on port 3000
 ```
 
-Versi lama menyertakan dua header yang memberi tahu klien. `Deprecation` menandai bahwa versi ini sudah usang, dan `Sunset` memberi tanggal terakhir ia dilayani.
+The old version carries two headers that tell clients what is coming. `Deprecation` says this version is outdated, and `Sunset` gives the last date it will be served.
 
 ```bash
 curl -si localhost:3000/v1/users/1 | tr -d '\r' | grep -E '^(Deprecation|Sunset)'
@@ -85,13 +85,13 @@ Sunset: Wed, 30 Jun 2027 00:00:00 GMT
 {"id":1,"firstName":"Ani","lastName":"Wijaya"}
 ```
 
-## Mematikan versi lama
+## Shutting down an old version
 
-Beri waktu yang cukup, ukur siapa yang masih memakai versi lama lewat log, dan hubungi mereka sebelum tanggal sunset. Jangan mematikan versi hanya karena tanggalnya tiba kalau masih ada pemakai besar. Satu versi baru setiap beberapa tahun jauh lebih sehat daripada versi baru setiap bulan, karena tiap versi yang hidup berarti kode tambahan yang harus dirawat.
+Give enough time, measure who still uses the old version through the logs, and contact them before the sunset date. Don't shut a version down just because the date arrived if big users remain. One new version every few years is far healthier than one every month, because every live version is extra code you have to maintain.
 
-## Ringkasan
+## Summary
 
-- Menambah bidang atau endpoint aman. Menghapus, mengganti nama, atau mengubah tipe merusak klien.
-- Saat ingin mengganti sesuatu, tambahkan yang baru dulu, pertahankan yang lama, lalu umumkan penghapusannya.
-- Versi di URL paling mudah dipahami dan dicoba. Jalankan versi lama dan baru berdampingan.
-- Tandai versi usang dengan header `Deprecation` dan `Sunset`, dan ukur pemakainya sebelum mematikan.
+- Adding fields or endpoints is safe. Removing, renaming, or retyping breaks clients.
+- When you want to replace something, add the new one first, keep the old one, then announce its removal.
+- A version in the URL is the easiest to understand and try. Run the old and new versions side by side.
+- Mark old versions with the `Deprecation` and `Sunset` headers, and measure who uses them before shutting down.

@@ -1,37 +1,37 @@
 ---
-title: Format Error yang Konsisten
-description: Merancang satu bentuk respons error untuk seluruh API, dengan kode mesin yang stabil, pesan manusia, detail per bidang, dan tanpa membocorkan stack trace.
+title: "A Consistent Error Format"
+description: "Design one error response shape for the whole API, with a stable machine code, a human message, per-field details, and no leaked stack traces."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Error ialah bagian dari API sama seperti respons sukses. Klien yang menerimanya perlu memutuskan: coba lagi, tampilkan pesan ke pengguna, atau menyerah. Kalau bentuk error berbeda-beda di tiap endpoint, setiap klien terpaksa menulis penanganan khusus.
+Errors are part of an API just like successful responses. A client that receives one has to decide: retry, show a message to the user, or give up. If the error shape differs from endpoint to endpoint, every client has to write special handling.
 
-![Ilustrasi untuk bab Format Error yang Konsisten](../../../assets/chapter-art/contract-error-format.svg)
+![Illustration for the chapter A Consistent Error Format](../../../assets/chapter-art/contract-error-format.svg)
 
-## Satu bentuk untuk semua
+## One shape for everything
 
-Tetapkan satu struktur dan pakai di mana-mana. Isi minimal yang berguna: kode mesin yang stabil, pesan yang bisa dibaca manusia, dan, kalau relevan, detail per bidang.
+Pick one structure and use it everywhere. The useful minimum is a stable machine code, a message a person can read, and, where it applies, details per field.
 
 ```text title="Bentuk error"
 {
   "error": {
     "code": "order_not_found",
-    "message": "Pesanan 99 nggak ditemukan.",
+    "message": "Order 99 was not found.",
     "details": []
   }
 }
 ```
 
-Kode mesin, seperti `order_not_found`, nggak boleh berubah antar-versi, karena klien membuat percabangan berdasarkan kode itu. Pesan manusia boleh diperbaiki kapan saja, karena nggak seorang pun semestinya menguraikannya. Pisahkan keduanya, dan klien nggak akan rusak saat kamu memperbaiki ejaan.
+A machine code like `order_not_found` must not change between versions, because clients branch on it. The human message can be improved at any time, because nobody should be parsing it. Keep the two apart, and clients won't break when you fix a typo.
 
-Standar yang sudah ada, RFC 9457 (Problem Details), mendefinisikan bentuk serupa dengan media type `application/problem+json`. Kamu boleh memakainya langsung, atau meminjam gagasannya seperti di sini.
+An existing standard, RFC 9457 (Problem Details), defines a similar shape with the media type `application/problem+json`. You can use it as is, or borrow its ideas the way this chapter does.
 
-## Server contoh
+## A sample server
 
-Fungsi bantu `fail` menjamin semua error memakai bentuk yang sama, dan status HTTP tetap diisi dengan benar.
+The `fail` helper guarantees that every error uses the same shape, and that the HTTP status is still set correctly.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -46,12 +46,12 @@ http
   .createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const match = url.pathname.match(/^\/orders\/(\d+)$/);
-    if (!match) return fail(res, 404, 'route_not_found', 'Alamat nggak dikenal.');
+    if (!match) return fail(res, 404, 'route_not_found', 'Unknown address.');
     if (match[1] !== '1') {
-      return fail(res, 404, 'order_not_found', `Pesanan ${match[1]} nggak ditemukan.`);
+      return fail(res, 404, 'order_not_found', `Order ${match[1]} was not found.`);
     }
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ id: 1, item: 'kopi' }));
+    res.end(JSON.stringify({ id: 1, item: 'coffee' }));
   })
   .listen(3000, () => console.log('API on port 3000'));
 ```
@@ -63,32 +63,32 @@ API on port 3000
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" localhost:3000/orders/99
 curl -s localhost:3000/orders/99; echo
-curl -s localhost:3000/tidak-ada; echo
+curl -s localhost:3000/not-here; echo
 ```
 
 ```text
 404
-{"error":{"code":"order_not_found","message":"Pesanan 99 nggak ditemukan.","details":[]}}
-{"error":{"code":"route_not_found","message":"Alamat nggak dikenal.","details":[]}}
+{"error":{"code":"order_not_found","message":"Order 99 was not found.","details":[]}}
+{"error":{"code":"route_not_found","message":"Unknown address.","details":[]}}
 ```
 
-Dua kesalahan berbeda, keduanya 404, tapi punya kode mesin yang berbeda. Klien bisa membedakan "pesanan itu nggak ada" dari "saya salah mengetik alamat".
+Two different mistakes, both 404, but with different machine codes. The client can tell "that order doesn't exist" apart from "I mistyped the address".
 
-## Apa yang jangan dikirim
+## What not to send
 
-Jangan pernah mengembalikan stack trace, pesan error database mentah, atau path berkas di server. Itu memberi penyerang peta sistemmu, dan pengguna biasa nggak bisa berbuat apa-apa dengannya. Catat detail lengkapnya di log server, lalu kirim ke klien kode mesin dan satu id kejadian, misalnya `request_id`. Saat pengguna melapor, kamu mencari id itu di log. Untuk kesalahan 500, pesannya cukup "terjadi kesalahan di server", karena kamu memang belum tahu penyebabnya.
+Never return a stack trace, a raw database error message, or a file path on the server. They give an attacker a map of your system, and an ordinary user can't do anything with them. Keep the full details in the server log, and send the client a machine code and one incident id, such as `request_id`. When a user reports a problem, you look that id up in the log. For a 500, the message can simply be "something went wrong on the server", because you don't know the cause yet anyway.
 
-## Pesan yang membantu
+## Messages that help
 
-Pesan terbaik menyebut apa yang salah dan bagaimana memperbaikinya: "qty wajib bilangan bulat antara 1 dan 100", bukan "input salah". Pesan seperti itu juga menolong AI agent yang memanggil API-mu: ia bisa membaca pesannya lalu memperbaiki permintaannya sendiri tanpa campur tangan manusia.
+The best message says what is wrong and how to fix it: "qty must be a whole number between 1 and 100", not "bad input". A message like that also helps an AI agent calling your API: it can read the message and fix its own request without a human stepping in.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Agent sering menulis `res.status(500).send(err.message)` di setiap handler. Cari pola itu di diff, dan minta ia diganti dengan satu fungsi bantu seperti `fail` yang mencatat error ke log dan hanya mengirim kode serta pesan yang aman.
+<Aside type="tip" title="If an AI agent does the work">
+Agents often write `res.status(500).send(err.message)` in every handler. Look for that pattern in the diff, and ask for it to be replaced with one helper like `fail` that logs the error and sends only a safe code and message.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Pakai satu bentuk error di seluruh API: kode mesin, pesan manusia, dan detail bila perlu.
-- Kode mesin harus stabil karena klien bercabang berdasarkan kode itu. Pesan boleh berubah.
-- Jangan mengirim stack trace atau pesan database mentah. Catat di log dan kirim `request_id`.
-- Tulis pesan yang menyebut cara memperbaikinya, supaya manusia dan agent bisa memulihkan diri.
+- Use one error shape across the whole API: a machine code, a human message, and details when needed.
+- The machine code must be stable because clients branch on it. The message may change.
+- Don't send stack traces or raw database messages. Log them and send a `request_id`.
+- Write messages that say how to fix the problem, so both people and agents can recover.

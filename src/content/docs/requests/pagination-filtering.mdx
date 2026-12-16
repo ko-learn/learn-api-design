@@ -1,17 +1,17 @@
 ---
-title: Pagination dan Filter
-description: Membagi koleksi besar dengan offset atau cursor, membatasi ukuran halaman, dan menyaring lewat query string, termasuk kenapa offset bermasalah pada data yang terus bertambah.
+title: "Pagination and Filters"
+description: "Split big collections with offset or cursor, cap the page size, and filter through the query string, including why offset has problems on data that keeps growing."
 sidebar:
   order: 1
 ---
 
-Koleksi yang tumbuh nggak boleh dikirim sekaligus. Sejuta baris dalam satu respons membuat server dan klien sama-sama kewalahan. Pagination membaginya menjadi halaman, dan filter membiarkan klien meminta hanya yang dibutuhkan.
+A growing collection must not be sent all at once. A million rows in one response overwhelms both the server and the client. Pagination splits it into pages, and filters let the client ask for only what it needs.
 
-![Ilustrasi untuk bab Pagination dan Filter](../../../assets/chapter-art/requests-pagination-filtering.svg)
+![Illustration for the chapter Pagination and Filters](../../../assets/chapter-art/requests-pagination-filtering.svg)
 
-## Offset dan limit
+## Offset and limit
 
-Cara paling sederhana: klien menyebut berapa banyak (`limit`) dan mulai dari mana (`offset`). Server memotong daftar sesuai permintaan dan, yang sering terlupa, memberi tahu cara mengambil halaman berikutnya. Server juga harus membatasi `limit` maksimum, kalau nggak, klien bisa meminta semuanya dengan satu angka besar.
+The simplest way: the client says how many (`limit`) and where to start (`offset`). The server slices the list as asked and, which is often forgotten, says how to fetch the next page. The server must also cap the maximum `limit`, otherwise a client can ask for everything with one big number.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -50,23 +50,23 @@ curl -s 'localhost:3000/items?limit=3&even=true'; echo
 {"data":[2,4,6],"next":"/items?limit=3&offset=3"}
 ```
 
-Permintaan kedua meminta 500 tapi server membatasi pada 10, dan karena sisanya cuma lima, `next` bernilai `null`. Klien berhenti saat `next` kosong. Mengembalikan alamat halaman berikutnya membebaskan klien dari menghitung offset sendiri.
+The second request asks for 500 but the server caps it at 10, and since only five remain, `next` is `null`. The client stops when `next` is empty. Returning the address of the next page frees the client from computing offsets itself.
 
-## Masalah offset
+## The problem with offset
 
-Offset mudah, tapi punya dua kelemahan. Pertama, kalau data bertambah atau berkurang saat klien membaca halaman demi halaman, baris bisa terlewat atau muncul dua kali. Misalnya klien sudah membaca halaman satu, lalu satu baris baru disisipkan di awal. Saat halaman dua diminta, baris terakhir halaman satu ikut muncul lagi. Kedua, di database, offset besar tetap memaksa mesin melewati semua baris sebelumnya, jadi halaman ke-10.000 jauh lebih lambat daripada halaman pertama.
+Offset is easy, but it has two weaknesses. First, if data is added or removed while the client reads page after page, rows can be skipped or show up twice. Say the client has read page one, then a new row is inserted at the start. When page two is requested, the last row of page one appears again. Second, in a database a large offset still makes the engine step over every earlier row, so page 10,000 is much slower than page one.
 
-## Cursor sebagai alternatif
+## Cursors as an alternative
 
-Pagination berbasis cursor mengganti "lewati sekian baris" dengan "lanjutkan setelah baris ini". Klien mengirim penanda dari baris terakhir yang sudah dilihat, misalnya `?after=25`, dan server mengambil baris dengan id lebih besar dari penanda itu. Hasilnya stabil walau data berubah, dan cepat karena memakai indeks. Harganya: klien nggak bisa melompat ke halaman ke-50 secara langsung. Untuk daftar yang bergulir tanpa henti, seperti linimasa atau log, cursor hampir selalu pilihan yang lebih baik.
+Cursor-based pagination replaces "skip this many rows" with "continue after this row". The client sends a marker from the last row it has seen, for example `?after=25`, and the server fetches rows with an id larger than that marker. The result is stable even when the data changes, and fast because it uses an index. The price: the client can't jump straight to page 50. For lists that scroll without end, like timelines or logs, a cursor is almost always the better choice.
 
-## Filter dan pengurutan
+## Filtering and sorting
 
-Filter masuk query string dengan nama bidang yang jelas, seperti `?status=paid` atau `?even=true`. Pengurutan biasanya `?sort=created_at` dengan awalan minus untuk menurun, `?sort=-created_at`. Validasi nama bidang yang boleh dipakai. Kalau dibiarkan bebas, klien bisa menyaring atau mengurutkan di kolom tanpa indeks dan membuat database lambat.
+Filters go in the query string with clear field names, like `?status=paid` or `?even=true`. Sorting is usually `?sort=created_at`, with a leading minus for descending, `?sort=-created_at`. Validate which field names are allowed. If you leave it open, a client can filter or sort on a column without an index and slow the database down.
 
-## Ringkasan
+## Summary
 
-- Jangan mengirim koleksi besar sekaligus. Bagi menjadi halaman dan batasi ukuran halaman maksimum.
-- Sertakan alamat halaman berikutnya di respons, dan beri tanda berhenti yang jelas.
-- Offset gampang tapi bisa melewatkan atau menggandakan baris, dan melambat pada offset besar. Cursor lebih stabil dan cepat.
-- Izinkan filter dan pengurutan hanya pada bidang yang diketahui, supaya klien nggak bisa memicu query yang berat.
+- Don't send a big collection all at once. Split it into pages and cap the maximum page size.
+- Include the address of the next page in the response, and give a clear signal when to stop.
+- Offset is easy but can skip or duplicate rows, and slows down at large offsets. A cursor is more stable and fast.
+- Allow filtering and sorting only on known fields, so clients can't trigger heavy queries.

@@ -1,17 +1,17 @@
 ---
 title: Learn API Design
-description: "Belajar merancang HTTP API dalam bahasa Indonesia: resource dan URL, status code, pagination, format error, versioning, idempotency, rate limit, autentikasi, dan API yang ramah untuk AI agent."
+description: "Learn to design HTTP APIs in English: resources and URLs, status codes, pagination, error formats, versioning, idempotency, rate limits, authentication, and APIs that work well for AI agents."
 template: splash
 hero:
-  tagline: API ialah kontrak yang dipakai orang lain, dan sulit diubah setelah dipakai. Pelajari cara merancangnya dengan benar sejak awal, lengkap dengan server Node.js yang bisa kamu coba.
+  tagline: An API is a contract other people depend on, and it is hard to change once they do. Learn to design it well from the start, with Node.js servers you can try yourself.
   image:
     file: ../../assets/hero.svg
     alt: ""
   actions:
-    - text: Mulai belajar
+    - text: Start learning
       link: getting-started/resources-urls/
       icon: right-arrow
-    - text: Langsung ke Format Error
+    - text: Jump to Error Format
       link: contract/error-format/
       variant: minimal
 ---
@@ -19,31 +19,31 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>15</strong><span>bab pendek</span></div>
-	<div><strong>6</strong><span>bagian materi</span></div>
-	<div><strong>36</strong><span>blok kode untuk dicoba</span></div>
+	<div><strong>15</strong><span>short chapters</span></div>
+	<div><strong>6</strong><span>sections</span></div>
+	<div><strong>36</strong><span>code blocks to try</span></div>
 </div>
 
-## Isi materi
+## What is inside
 
 <div class="home-chapters">
 
 <section class="chap" data-section="getting-started" data-total="2">
 <img class="chap__art" src="sections/getting-started.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Mulai
+### Getting started
 
-<p class="chap__desc">Resource, URL, method, dan status code yang tepat.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__desc">Resources, URLs, methods, and the right status codes.</p>
+<p class="chap__meta">2 chapters · about 5 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 2 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Mulai">
-<form method="dialog" class="chap__dialog-head"><strong>Mulai</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Getting started chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Getting started</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="getting-started/resources-urls/" title="Merancang URL API di sekitar resource berupa kata benda, memilih path atau query string dengan tepat, dan menghindari URL yang membocorkan implementasi.">Resource dan URL</a><small>3 mnt</small></li>
-<li><a href="getting-started/http-methods-status/" title="Memilih method HTTP berdasarkan artinya (aman, idempoten), mengembalikan status code yang jujur seperti 201 dan 204, dan menyertakan header Location pada resource baru.">Method dan Status Code yang Tepat</a><small>3 mnt</small></li>
+<li><a href="getting-started/resources-urls/" title="Design API URLs around noun resources, choose between the path and the query string correctly, and avoid URLs that leak the implementation.">Resources and URLs</a><small>3 min</small></li>
+<li><a href="getting-started/http-methods-status/" title="Choose HTTP methods by what they mean (safe, idempotent), return honest status codes like 201 and 204, and include a Location header on new resources.">The Right Method and Status Code</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -53,19 +53,19 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="requests" data-total="2">
 <img class="chap__art" src="sections/requests.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Request
+### Requests
 
-<p class="chap__desc">Pagination, filter, dan validasi input.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__desc">Pagination, filters, and input validation.</p>
+<p class="chap__meta">2 chapters · about 5 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 2 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Request">
-<form method="dialog" class="chap__dialog-head"><strong>Request</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Requests chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Requests</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="requests/pagination-filtering/" title="Membagi koleksi besar dengan offset atau cursor, membatasi ukuran halaman, dan menyaring lewat query string, termasuk kenapa offset bermasalah pada data yang terus bertambah.">Pagination dan Filter</a><small>3 mnt</small></li>
-<li><a href="requests/validation-errors/" title="Memeriksa input di batas sistem dengan aturan yang jelas, mengembalikan 400 untuk JSON rusak dan 422 untuk nilai yang salah, serta melaporkan semua kesalahan sekaligus.">Validasi Input</a><small>3 mnt</small></li>
+<li><a href="requests/pagination-filtering/" title="Split big collections with offset or cursor, cap the page size, and filter through the query string, including why offset has problems on data that keeps growing.">Pagination and Filters</a><small>3 min</small></li>
+<li><a href="requests/validation-errors/" title="Check input at the edge of the system with clear rules, return 400 for broken JSON and 422 for wrong values, and report all the errors at once.">Input Validation</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -75,20 +75,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="contract" data-total="3">
 <img class="chap__art" src="sections/contract.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Kontrak
+### Contract
 
-<p class="chap__desc">Format error yang konsisten dan versioning tanpa merusak klien.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">A consistent error format, and versioning that doesn't break clients.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Kontrak">
-<form method="dialog" class="chap__dialog-head"><strong>Kontrak</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Contract chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Contract</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="contract/error-format/" title="Merancang satu bentuk respons error untuk seluruh API, dengan kode mesin yang stabil, pesan manusia, detail per bidang, dan tanpa membocorkan stack trace.">Format Error yang Konsisten</a><small>4 mnt</small></li>
-<li><a href="contract/versioning/" title="Membedakan perubahan yang merusak dan yang aman, memilih versi lewat URL, dan menandai versi lama dengan header Deprecation dan Sunset, dengan pemeriksa perubahan sederhana.">Versioning Tanpa Merusak Klien</a><small>3 mnt</small></li>
-<li><a href="contract/backward-compatibility/" title="Membedakan perubahan API yang aman dari yang merusak klien lama, dengan daftar periksa praktis dan contoh pemeriksa otomatis yang membandingkan dua versi respons.">Kompatibilitas ke Belakang</a><small>3 mnt</small></li>
+<li><a href="contract/error-format/" title="Design one error response shape for the whole API, with a stable machine code, a human message, per-field details, and no leaked stack traces.">A Consistent Error Format</a><small>4 min</small></li>
+<li><a href="contract/versioning/" title="Tell breaking changes from safe ones, pick a version through the URL, and mark old versions with the Deprecation and Sunset headers, with a simple change checker.">Versioning Without Breaking Clients</a><small>3 min</small></li>
+<li><a href="contract/backward-compatibility/" title="Tell API changes that are safe from changes that break old clients, with a practical checklist and an automatic checker that compares two versions of a response.">Backward Compatibility</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -98,20 +98,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="reliability" data-total="3">
 <img class="chap__art" src="sections/reliability.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Keandalan
+### Reliability
 
-<p class="chap__desc">Idempotency, retry, dan rate limiting.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">Idempotency, retries, and rate limiting.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Keandalan">
-<form method="dialog" class="chap__dialog-head"><strong>Keandalan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Reliability chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Reliability</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="reliability/idempotency/" title="Mencegah efek ganda saat klien mengulang permintaan dengan Idempotency-Key, sehingga pembayaran atau pesanan nggak tercatat dua kali ketika jaringan gagal di tengah jalan.">Idempotency pada Permintaan POST</a><small>3 mnt</small></li>
-<li><a href="reliability/rate-limiting-retries/" title="Membatasi laju permintaan dengan token bucket, membalas 429 dengan Retry-After, dan menulis klien yang mengulang dengan backoff eksponensial supaya nggak memperburuk keadaan.">Rate Limiting dan Retry yang Sopan</a><small>3 mnt</small></li>
-<li><a href="reliability/webhooks/" title="Merancang pengiriman webhook dengan tanda tangan, percobaan ulang, dan penerima yang idempoten, karena jaringan bisa gagal dan pesan yang sama bisa tiba lebih dari sekali.">Webhook yang Bisa Diandalkan</a><small>3 mnt</small></li>
+<li><a href="reliability/idempotency/" title="Prevent double effects when a client repeats a request, using an Idempotency-Key, so a payment or order isn't recorded twice when the network fails midway.">Idempotency for POST Requests</a><small>3 min</small></li>
+<li><a href="reliability/rate-limiting-retries/" title="Limit request rates with a token bucket, answer 429 with Retry-After, and write clients that retry with exponential backoff so they don't make things worse.">Rate Limiting and Polite Retries</a><small>3 min</small></li>
+<li><a href="reliability/webhooks/" title="Design webhook delivery with signatures, retries, and idempotent receivers, because networks fail and the same message can arrive more than once.">Reliable Webhooks</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -121,19 +121,19 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="security" data-total="2">
 <img class="chap__art" src="sections/security.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Keamanan
+### Security
 
-<p class="chap__desc">Autentikasi, otorisasi, dan batas ukuran input.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__desc">Authentication, authorization, and input size limits.</p>
+<p class="chap__meta">2 chapters · about 5 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 2 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Keamanan">
-<form method="dialog" class="chap__dialog-head"><strong>Keamanan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Security chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Security</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="security/authn-authz/" title="Membedakan 401 dan 403, memeriksa token Bearer di tiap permintaan, dan memastikan pengguna hanya mengakses datanya sendiri, termasuk jebakan otorisasi tingkat objek.">Autentikasi dan Otorisasi</a><small>3 mnt</small></li>
-<li><a href="security/input-limits/" title="Membatasi ukuran body, hanya menerima bidang yang diizinkan, dan menolak input berlebih, supaya klien nggak bisa mengubah bidang yang bukan haknya atau menghabiskan memori server.">Batas Input dan Mass Assignment</a><small>3 mnt</small></li>
+<li><a href="security/authn-authz/" title="Tell 401 from 403, check the Bearer token on every request, and make sure users only reach their own data, including the trap of object-level authorization.">Authentication and Authorization</a><small>3 min</small></li>
+<li><a href="security/input-limits/" title="Limit body size, accept only allowed fields, and reject excess input, so clients can't change fields that aren't theirs or use up the server's memory.">Input Limits and Mass Assignment</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -143,20 +143,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="docs" data-total="3">
 <img class="chap__art" src="sections/docs.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Dokumentasi
+### Docs
 
-<p class="chap__desc">Kontrak OpenAPI dan API yang mudah dipakai AI agent.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">OpenAPI contracts and APIs that are easy for AI agents to use.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Dokumentasi">
-<form method="dialog" class="chap__dialog-head"><strong>Dokumentasi</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Docs chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Docs</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="docs/openapi-contract/" title="Menuliskan API sebagai kontrak OpenAPI, lalu memeriksa bahwa respons server benar-benar sesuai dengannya, supaya dokumentasi nggak pernah berbohong.">Kontrak OpenAPI yang Bisa Diuji</a><small>3 mnt</small></li>
-<li><a href="docs/agent-friendly-apis/" title="Merancang API dan tool yang mudah dipakai model bahasa, dengan nama yang jelas, nilai terbatas, respons kecil, pesan error yang bisa ditindaklanjuti, dan pemeriksaan otomatis atas skemanya.">API yang Ramah untuk AI Agent</a><small>4 mnt</small></li>
-<li><a href="docs/deprecation-changelog/" title="Menghentikan fitur API dengan sopan lewat pengumuman, header Sunset, masa transisi, dan changelog yang jujur, supaya pengguna punya waktu bermigrasi tanpa kejutan.">Deprecation dan Changelog</a><small>3 mnt</small></li>
+<li><a href="docs/openapi-contract/" title="Write your API as an OpenAPI contract, then check that the server's responses really match it, so the documentation never lies.">A Testable OpenAPI Contract</a><small>3 min</small></li>
+<li><a href="docs/agent-friendly-apis/" title="Design APIs and tools that language models can use easily, with clear names, limited values, small responses, error messages you can act on, and automatic checks of the schema.">APIs That Work Well for AI Agents</a><small>4 min</small></li>
+<li><a href="docs/deprecation-changelog/" title="Retire API features politely with an announcement, a Sunset header, a transition period, and an honest changelog, so users have time to migrate without surprises.">Deprecation and Changelogs</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -169,11 +169,11 @@ import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-sample__text">
 
-## Seperti ini isi babnya
+## What a chapter looks like
 
-Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
+Every chapter has examples you can run, with their output.
 
-<a class="sample-link" href="contract/error-format/">Dari bab Format Error</a>
+<a class="sample-link" href="contract/error-format/">From the chapter A Consistent Error Format</a>
 
 </div>
 
@@ -181,52 +181,52 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 
 </div>
 
-## Cocok untuk siapa
+## Who this is for
 
 <div class="fit">
-<div><Icon name="open-book" /><strong>Cocok untuk</strong><ul><li>Developer backend yang merancang API pertama atau berikutnya</li><li>Yang mengonsumsi API dan ingin tahu apa yang wajar diharapkan</li><li>Yang membangun tool untuk AI agent</li></ul></div>
-<div><Icon name="setting" /><strong>Perlu disiapkan</strong><ul><li>JavaScript dasar dan Node.js 22 ke atas</li><li>Paham dasar HTTP (lihat Learn HTTP)</li><li>Terminal dengan curl</li></ul></div>
-<div><Icon name="approve-check" /><strong>Setelah selesai</strong><ul><li>Bisa merancang endpoint yang konsisten</li><li>Bisa menangani error, retry, dan versi dengan benar</li><li>Bisa menulis kontrak yang bisa diuji</li></ul></div>
+<div><Icon name="open-book" /><strong>Good for</strong><ul><li>Backend developers designing their first API or their next one</li><li>People who consume APIs and want to know what is reasonable to expect</li><li>People building tools for AI agents</li></ul></div>
+<div><Icon name="setting" /><strong>What you need</strong><ul><li>Basic JavaScript and Node.js 22 or later</li><li>The basics of HTTP (see Learn HTTP)</li><li>A terminal with curl</li></ul></div>
+<div><Icon name="approve-check" /><strong>When you finish</strong><ul><li>You can design consistent endpoints</li><li>You can handle errors, retries, and versions properly</li><li>You can write contracts that can be tested</li></ul></div>
 </div>
 
-## Jalur belajar
+## Learning path
 
 <ol class="path">
-<li><strong>Mulai</strong><span><a href="getting-started/resources-urls/">Resource dan URL</a><a href="getting-started/http-methods-status/">Method dan Status Code yang Tepat</a></span></li>
-<li><strong>Request</strong><span><a href="requests/pagination-filtering/">Pagination dan Filter</a><a href="requests/validation-errors/">Validasi Input</a></span></li>
-<li><strong>Kontrak</strong><span><a href="contract/error-format/">Format Error yang Konsisten</a><a href="contract/versioning/">Versioning Tanpa Merusak Klien</a><a href="contract/backward-compatibility/">Kompatibilitas ke Belakang</a></span></li>
-<li><strong>Keandalan</strong><span><a href="reliability/idempotency/">Idempotency pada Permintaan POST</a><a href="reliability/rate-limiting-retries/">Rate Limiting dan Retry yang Sopan</a><a href="reliability/webhooks/">Webhook yang Bisa Diandalkan</a></span></li>
-<li><strong>Keamanan</strong><span><a href="security/authn-authz/">Autentikasi dan Otorisasi</a><a href="security/input-limits/">Batas Input dan Mass Assignment</a></span></li>
-<li><strong>Dokumentasi</strong><span><a href="docs/openapi-contract/">Kontrak OpenAPI yang Bisa Diuji</a><a href="docs/agent-friendly-apis/">API yang Ramah untuk AI Agent</a><a href="docs/deprecation-changelog/">Deprecation dan Changelog</a></span></li>
+<li><strong>Getting started</strong><span><a href="getting-started/resources-urls/">Resources and URLs</a><a href="getting-started/http-methods-status/">The Right Method and Status Code</a></span></li>
+<li><strong>Requests</strong><span><a href="requests/pagination-filtering/">Pagination and Filters</a><a href="requests/validation-errors/">Input Validation</a></span></li>
+<li><strong>Contract</strong><span><a href="contract/error-format/">A Consistent Error Format</a><a href="contract/versioning/">Versioning Without Breaking Clients</a><a href="contract/backward-compatibility/">Backward Compatibility</a></span></li>
+<li><strong>Reliability</strong><span><a href="reliability/idempotency/">Idempotency for POST Requests</a><a href="reliability/rate-limiting-retries/">Rate Limiting and Polite Retries</a><a href="reliability/webhooks/">Reliable Webhooks</a></span></li>
+<li><strong>Security</strong><span><a href="security/authn-authz/">Authentication and Authorization</a><a href="security/input-limits/">Input Limits and Mass Assignment</a></span></li>
+<li><strong>Docs</strong><span><a href="docs/openapi-contract/">A Testable OpenAPI Contract</a><a href="docs/agent-friendly-apis/">APIs That Work Well for AI Agents</a><a href="docs/deprecation-changelog/">Deprecation and Changelogs</a></span></li>
 </ol>
 
-## Cara belajar di sini
+## How learning works here
 
 <div class="how">
-<div><Icon name="document" /><strong>Bab pendek</strong><span>Rata-rata 3 menit per bab</span></div>
-<div><Icon name="laptop" /><strong>Bisa dicoba</strong><span>Contoh jalan di komputermu</span></div>
-<div><Icon name="approve-check" /><strong>Output dicek</strong><span>Cocokkan hasil baris demi baris</span></div>
-<div><Icon name="star" /><strong>Progres tersimpan</strong><span>Centang bab di browsermu</span></div>
+<div><Icon name="document" /><strong>Short chapters</strong><span>About 3 minutes each</span></div>
+<div><Icon name="laptop" /><strong>Runnable</strong><span>Examples run on your computer</span></div>
+<div><Icon name="approve-check" /><strong>Output checked</strong><span>Compare results line by line</span></div>
+<div><Icon name="star" /><strong>Progress saved</strong><span>Finished chapters get a tick in your browser</span></div>
 </div>
 
-## Pertanyaan umum
+## FAQ
 
 <div class="faq">
 <details>
-<summary>REST wajib?</summary>
-<p>Nggak. Prinsip di sini berlaku untuk gaya API apa pun, tapi contohnya memakai REST di atas HTTP.</p>
+<summary>Does it have to be REST?</summary>
+<p>No. The principles apply to any API style, but the examples use REST over HTTP.</p>
 </details>
 <details>
-<summary>Perlu framework?</summary>
-<p>Nggak. Server contoh memakai modul http bawaan Node.js supaya yang terlihat cuma konsepnya.</p>
+<summary>Do I need a framework?</summary>
+<p>No. The sample servers use the http module built into Node.js, so all you see is the concept.</p>
 </details>
 <details>
-<summary>Apa bedanya dengan Learn HTTP?</summary>
-<p>Learn HTTP menjelaskan protokolnya. Di sini kamu merancang API di atasnya dan menjaganya tetap stabil.</p>
+<summary>How is this different from Learn HTTP?</summary>
+<p>Learn HTTP explains the protocol. Here you design an API on top of it and keep it stable.</p>
 </details>
 </div>
 
 <div class="cta">
-<div><strong>Mulai dari bab 1</strong><span>Resource dan URL</span></div>
-<a href="getting-started/resources-urls/">Buka bab</a>
+<div><strong>Start with chapter 1</strong><span>Resources and URLs</span></div>
+<a href="getting-started/resources-urls/">Open chapter</a>
 </div>

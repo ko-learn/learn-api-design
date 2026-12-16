@@ -1,21 +1,21 @@
 ---
-title: Kontrak OpenAPI yang Bisa Diuji
-description: Menuliskan API sebagai kontrak OpenAPI, lalu memeriksa bahwa respons server benar-benar sesuai dengannya, supaya dokumentasi nggak pernah berbohong.
+title: "A Testable OpenAPI Contract"
+description: "Write your API as an OpenAPI contract, then check that the server's responses really match it, so the documentation never lies."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Dokumentasi API yang ditulis tangan cepat usang. Satu endpoint berubah, halaman dokumennya nggak, dan klien mulai menebak. Kontrak yang bisa dibaca mesin menyelesaikannya: dokumentasi dan pengujian berasal dari satu sumber.
+Hand-written API documentation goes stale fast. One endpoint changes, the docs page doesn't, and clients start guessing. A machine-readable contract fixes this: documentation and testing come from one source.
 
-![Ilustrasi untuk bab Kontrak OpenAPI yang Bisa Diuji](../../../assets/chapter-art/docs-openapi-contract.svg)
+![Illustration for the chapter A Testable OpenAPI Contract](../../../assets/chapter-art/docs-openapi-contract.svg)
 
-## Apa itu OpenAPI
+## What OpenAPI is
 
-OpenAPI ialah format standar untuk menggambarkan HTTP API: path, method, parameter, bentuk respons, dan kode status. Berkasnya bisa ditulis dalam YAML atau JSON, lalu dipakai untuk menghasilkan dokumentasi, klien, dan tes. Contoh ini memakai JSON supaya bisa dibaca langsung oleh skrip tanpa pustaka tambahan.
+OpenAPI is a standard format for describing an HTTP API: paths, methods, parameters, response shapes, and status codes. The file can be written in YAML or JSON, and then used to generate documentation, clients, and tests. This example uses JSON so a script can read it directly with no extra library.
 
-Berikut kontrak untuk satu endpoint, `GET /orders/{id}`.
+Here is the contract for one endpoint, `GET /orders/{id}`.
 
 ```json title="openapi.json"
 {
@@ -26,7 +26,7 @@ Berikut kontrak untuk satu endpoint, `GET /orders/{id}`.
       "get": {
         "responses": {
           "200": {
-            "description": "Satu pesanan",
+            "description": "A single order",
             "content": {
               "application/json": {
                 "schema": {
@@ -48,11 +48,11 @@ Berikut kontrak untuk satu endpoint, `GET /orders/{id}`.
 }
 ```
 
-Bagian yang penting ialah `schema`: ia menyebut bidang wajib dan tipenya. Kontrak ini bukan sekadar bacaan, ia bisa dipakai untuk memeriksa.
+The important part is the `schema`: it names the required fields and their types. This contract is more than reading material, because it can be used to check things.
 
-## Server yang diperiksa
+## The server being checked
 
-Server contoh mengembalikan satu pesanan.
+The sample server returns one order.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -60,7 +60,7 @@ import http from 'node:http';
 http
   .createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/orders/1') return res.end(JSON.stringify({ id: 1, item: 'kopi', qty: 2 }));
+    if (req.url === '/orders/1') return res.end(JSON.stringify({ id: 1, item: 'coffee', qty: 2 }));
     res.statusCode = 404;
     res.end('{}');
   })
@@ -71,7 +71,7 @@ http
 API on port 3000
 ```
 
-Skrip pemeriksa membaca kontrak, memanggil server, lalu membandingkan respons dengan skema: status harus terdaftar, bidang wajib harus ada, dan tipenya harus cocok.
+The checker script reads the contract, calls the server, and compares the response with the schema: the status must be listed, the required fields must be present, and the types must match.
 
 ```js
 import fs from 'node:fs';
@@ -83,37 +83,37 @@ for (const [path, methods] of Object.entries(spec.paths)) {
   const res = await fetch(`http://localhost:3000${path}`);
   const rule = methods.get.responses[res.status];
   if (!rule) {
-    console.log(`${path}: status ${res.status} nggak ada di kontrak`);
+    console.log(`${path}: status ${res.status} is not in the contract`);
     continue;
   }
   const schema = rule.content['application/json'].schema;
   const body = await res.json();
   const problems = [];
   for (const key of schema.required) {
-    if (!(key in body)) problems.push(`${key} hilang`);
-    else if (typeOf(body[key]) !== schema.properties[key].type) problems.push(`${key} salah tipe`);
+    if (!(key in body)) problems.push(`${key} is missing`);
+    else if (typeOf(body[key]) !== schema.properties[key].type) problems.push(`${key} has the wrong type`);
   }
-  console.log(`${path}: ${problems.length === 0 ? 'sesuai kontrak' : problems.join(', ')}`);
+  console.log(`${path}: ${problems.length === 0 ? 'matches the contract' : problems.join(', ')}`);
 }
 ```
 
 ```text
-/orders/1: sesuai kontrak
+/orders/1: matches the contract
 ```
 
-Sekarang coba ubah server supaya mengirim `qty` sebagai string, `'2'`. Pemeriksa akan melaporkan `qty salah tipe`. Itu nilai utama kontrak: perubahan yang merusak ketahuan oleh mesin, bukan oleh klien yang mengeluh.
+Now try changing the server so it sends `qty` as a string, `'2'`. The checker will report `qty has the wrong type`. That's the main value of a contract: a machine catches the breaking change, not a client who complains.
 
-## Menjadikannya kebiasaan
+## Making it a habit
 
-Jalankan pemeriksa kontrak di CI pada setiap perubahan. Alat sungguhan seperti validator OpenAPI atau Schemathesis menjalankan pemeriksaan ini jauh lebih lengkap: mereka membangkitkan input acak dari skema dan memeriksa semua endpoint sekaligus. Dua gaya kerja populer: tulis kontrak dulu lalu bangun server sesuai itu, atau hasilkan kontrak dari kode. Pilih yang timmu bisa jaga konsisten, dan pastikan satu sumber jadi acuan.
+Run the contract checker in CI on every change. Real tools like OpenAPI validators or Schemathesis do this much more thoroughly: they generate random input from the schema and check all endpoints at once. Two working styles are popular: write the contract first and build the server to match, or generate the contract from the code. Pick the one your team can keep consistent, and make sure one source is the reference.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Minta agent memperbarui `openapi.json` setiap kali ia mengubah endpoint, dan jalankan pemeriksa kontrak sebagai bagian dari tes. Dengan begitu, perubahan yang lupa didokumentasikan langsung gagal di CI.
+<Aside type="tip" title="If an AI agent does the work">
+Ask the agent to update `openapi.json` every time it changes an endpoint, and run the contract checker as part of the tests. That way, a change someone forgot to document fails in CI right away.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- OpenAPI menggambarkan API dalam format yang bisa dibaca mesin: path, method, skema respons, dan kode status.
-- Kontrak yang hanya dibaca manusia cepat usang. Kontrak yang diperiksa terhadap server tetap jujur.
-- Pemeriksa sederhana cukup untuk menangkap bidang yang hilang atau salah tipe.
-- Jalankan pemeriksa kontrak di CI supaya perubahan yang merusak ketahuan sebelum klien.
+- OpenAPI describes an API in a machine-readable format: paths, methods, response schemas, and status codes.
+- A contract that only people read goes stale fast. A contract checked against the server stays honest.
+- A simple checker is enough to catch missing fields and wrong types.
+- Run the contract checker in CI so breaking changes are caught before clients see them.

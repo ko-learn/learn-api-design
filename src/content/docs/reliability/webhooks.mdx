@@ -1,24 +1,24 @@
 ---
-title: Webhook yang Bisa Diandalkan
-description: Merancang pengiriman webhook dengan tanda tangan, percobaan ulang, dan penerima yang idempoten, karena jaringan bisa gagal dan pesan yang sama bisa tiba lebih dari sekali.
+title: "Reliable Webhooks"
+description: "Design webhook delivery with signatures, retries, and idempotent receivers, because networks fail and the same message can arrive more than once."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Webhook ialah cara server memberi tahu server lain bahwa sesuatu terjadi, dengan memanggil URL yang kamu sediakan. Terdengar mudah, tapi jaringan nggak dapat diandalkan, jadi rancangan yang baik mengasumsikan pesan bisa hilang, terlambat, dan tiba dua kali.
+A webhook is a way for one server to tell another that something happened, by calling a URL you provide. It sounds easy, but networks aren't reliable, so a good design assumes messages can be lost, late, or delivered twice.
 
-![Ilustrasi untuk bab Webhook yang Bisa Diandalkan](../../../assets/chapter-art/reliability-webhooks.svg)
+![Illustration for the chapter Reliable Webhooks](../../../assets/chapter-art/reliability-webhooks.svg)
 
-## Tanda tangan: siapa yang mengirim
+## Signatures: who sent it
 
-URL webhook bisa ditebak, jadi penerima harus memastikan pesan benar-benar dari pengirim yang sah. Caranya dengan tanda tangan HMAC: pengirim menghitung hash isi pesan dengan rahasia bersama dan mengirimnya di header. Penerima menghitung ulang dan membandingkan.
+A webhook URL can be guessed, so the receiver must make sure a message really comes from a legitimate sender. The way to do that is an HMAC signature: the sender computes a hash of the message body with a shared secret and sends it in a header. The receiver recomputes it and compares.
 
 ```js
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const secret = 'rahasia-bersama';
+const secret = 'shared-secret';
 
 function sign(body) {
   return createHmac('sha256', secret).update(body).digest('hex');
@@ -33,70 +33,70 @@ function verify(body, signature) {
 const body = JSON.stringify({ event: 'order.paid', id: 'evt_1' });
 const signature = sign(body);
 
-console.log('asli:', verify(body, signature));
-console.log('diubah:', verify(body.replace('paid', 'refunded'), signature));
-console.log('tanda tangan palsu:', verify(body, 'a'.repeat(64)));
+console.log('original:', verify(body, signature));
+console.log('tampered:', verify(body.replace('paid', 'refunded'), signature));
+console.log('forged signature:', verify(body, 'a'.repeat(64)));
 ```
 
 ```text
-asli: true
-diubah: false
-tanda tangan palsu: false
+original: true
+tampered: false
+forged signature: false
 ```
 
-Pesan asli lolos, tapi pesan yang isinya diubah atau tanda tangan palsu ditolak. Pembandingan memakai `timingSafeEqual` supaya waktu pemeriksaan nggak membocorkan informasi.
+The genuine message passes, but a message with changed content or a fake signature is rejected. The comparison uses `timingSafeEqual` so the time the check takes doesn't leak information.
 
-## Percobaan ulang dan duplikat
+## Retries and duplicates
 
-Kalau penerima nggak membalas dengan status sukses, pengirim sebaiknya mencoba lagi dengan jeda yang makin panjang, misalnya 1 menit, 5 menit, 30 menit, lalu berhenti setelah beberapa kali. Konsekuensinya: penerima bisa menerima pesan yang sama berkali-kali, misalnya saat balasannya hilang padahal pesan sudah diproses.
+If the receiver doesn't answer with a success status, the sender should try again with longer and longer pauses, for example 1 minute, 5 minutes, 30 minutes, then stop after a few attempts. The consequence: the receiver may get the same message many times, for example when the reply was lost even though the message had been processed.
 
-![Alur pengiriman webhook](../../../assets/diagrams/webhook-retry.svg)
+![How a webhook is delivered](../../../assets/diagrams/webhook-retry.svg)
 
-## Penerima yang idempoten
+## An idempotent receiver
 
-Setiap peristiwa punya id unik. Penerima menyimpan id yang sudah diproses dan melewati duplikat, sehingga pemrosesan dua kali nggak menghasilkan efek ganda, seperti dua kali mengirim barang.
+Every event has a unique id. The receiver stores the ids it has processed and skips duplicates, so processing twice doesn't produce a double effect, like shipping an item twice.
 
 ```js
 const processed = new Set();
 const shipped = [];
 
 function handleEvent(event) {
-  if (processed.has(event.id)) return 'duplikat, dilewati';
+  if (processed.has(event.id)) return 'duplicate, skipped';
   processed.add(event.id);
   shipped.push(event.orderId);
-  return 'diproses';
+  return 'processed';
 }
 
 console.log(handleEvent({ id: 'evt_1', orderId: 'A1' }));
 console.log(handleEvent({ id: 'evt_1', orderId: 'A1' }));
 console.log(handleEvent({ id: 'evt_2', orderId: 'B2' }));
-console.log('dikirim:', shipped);
+console.log('shipped:', shipped);
 ```
 
 ```text
-diproses
-duplikat, dilewati
-diproses
-dikirim: [ 'A1', 'B2' ]
+processed
+duplicate, skipped
+processed
+shipped: [ 'A1', 'B2' ]
 ```
 
-Peristiwa `evt_1` yang datang dua kali hanya mengirim satu pesanan. Di sistem nyata, kumpulan id disimpan di database dengan batasan unik, supaya aman walau ada beberapa proses penerima.
+Event `evt_1` arrives twice but only ships one order. In a real system the set of ids lives in a database with a unique constraint, so it stays safe even with several receiver processes.
 
-## Balas cepat, kerjakan belakangan
+## Reply fast, work later
 
-Penerima sebaiknya membalas 200 secepatnya, lalu memproses di latar belakang lewat antrean. Pemrosesan yang lambat membuat pengirim mengira gagal dan mengirim ulang, sehingga menambah duplikat.
+The receiver should answer 200 as quickly as possible, then process in the background through a queue. Slow processing makes the sender think it failed and send again, which adds more duplicates.
 
-## Jangan lupa observasi
+## Don't forget observability
 
-Catat setiap pengiriman dan balasannya, dan sediakan cara untuk mengirim ulang peristiwa tertentu secara manual. Saat pelanggan bertanya "kenapa webhook saya nggak sampai", riwayat itu menjawabnya.
+Log every delivery and its reply, and provide a way to resend a specific event by hand. When a customer asks "why didn't my webhook arrive", that history answers it.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Periksa penerima webhook buatan agent: tanda tangan diverifikasi dengan perbandingan waktu konstan, ada penyimpanan id peristiwa untuk menolak duplikat, dan balasan dikirim sebelum pekerjaan berat.
+<Aside type="tip" title="If an AI agent does the work">
+Check a webhook receiver written by an agent: the signature is verified with a constant-time comparison, event ids are stored so duplicates are rejected, and the reply goes out before the heavy work.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Verifikasi tanda tangan HMAC supaya hanya pengirim sah yang diterima.
-- Pengirim mencoba ulang dengan jeda bertambah, jadi duplikat pasti terjadi.
-- Penerima yang idempoten menyimpan id peristiwa dan melewati yang sudah diproses.
-- Balas cepat, proses di antrean, dan simpan riwayat pengiriman.
+- Verify the HMAC signature so only legitimate senders are accepted.
+- The sender retries with growing pauses, so duplicates will happen.
+- An idempotent receiver stores event ids and skips the ones it has already processed.
+- Reply fast, process in a queue, and keep a delivery history.

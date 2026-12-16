@@ -1,22 +1,22 @@
 ---
-title: Resource dan URL
-description: Merancang URL API di sekitar resource berupa kata benda, memilih path atau query string dengan tepat, dan menghindari URL yang membocorkan implementasi.
+title: "Resources and URLs"
+description: "Design API URLs around noun resources, choose between the path and the query string correctly, and avoid URLs that leak the implementation."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Merancang API dimulai dari pertanyaan: benda apa yang dikelola sistem ini? Jawabannya menjadi resource, dan URL ialah alamatnya. Kalau alamatnya konsisten, orang bisa menebak URL berikutnya tanpa membuka dokumentasi.
+Designing an API starts with a question: what things does this system manage? The answer becomes the resources, and the URL is their address. When the addresses are consistent, people can guess the next URL without opening the documentation.
 
-![Ilustrasi untuk bab Resource dan URL](../../../assets/chapter-art/getting-started-resources-urls.svg)
+![Illustration for the chapter Resources and URLs](../../../assets/chapter-art/getting-started-resources-urls.svg)
 
-## Resource ialah kata benda
+## Resources are nouns
 
-URL menunjuk ke sesuatu, bukan ke tindakan. Tindakannya sudah dibawa oleh method HTTP, yang dibahas di bab berikutnya. Jadi `GET /orders` lebih baik daripada `GET /getOrders`, dan `POST /orders` lebih baik daripada `POST /createOrder`. Pakai bentuk jamak untuk koleksi, dan identitas di path untuk satu anggota: `/orders/2`.
+A URL points to a thing, not to an action. The action is already carried by the HTTP method, which the next chapter covers. So `GET /orders` is better than `GET /getOrders`, and `POST /orders` is better than `POST /createOrder`. Use the plural for collections, and put the identity in the path for a single member: `/orders/2`.
 
 ```text title="Rancangan URL"
-Buruk                          Lebih baik
+Bad                            Better
 GET  /getAllOrders             GET    /orders
 POST /createOrder              POST   /orders
 GET  /order?id=2               GET    /orders/2
@@ -24,24 +24,24 @@ POST /deleteOrder?id=2         DELETE /orders/2
 GET  /orders/2/getItems        GET    /orders/2/items
 ```
 
-Pola kanan lebih mudah ditebak. Kalau kamu sudah tahu `/orders`, kamu hampir pasti bisa menebak `/customers`.
+The pattern on the right is easier to guess. If you already know `/orders`, you can almost certainly guess `/customers`.
 
-## Path untuk identitas, query untuk penyaring
+## The path for identity, the query for filters
 
-Aturan praktis: path menjawab "yang mana", query string menjawab "bagaimana saya mau melihatnya". Identitas sebuah resource masuk path, tapi penyaringan, pengurutan, dan pembagian halaman masuk query: `/orders?status=paid&sort=-created_at`. Menaruh penyaring di path, seperti `/orders/paid`, membuat kombinasi baru butuh path baru.
+A rule of thumb: the path answers "which one", and the query string answers "how do I want to see it". A resource's identity goes in the path, but filtering, sorting, and paging go in the query: `/orders?status=paid&sort=-created_at`. Putting a filter in the path, like `/orders/paid`, means every new combination needs a new path.
 
-Sarang boleh dipakai untuk hubungan yang jelas, seperti `/orders/2/items`, tapi batasi satu atau dua tingkat. URL seperti `/shops/3/orders/2/items/9/notes` sulit dipakai dan memaksa klien mengenal seluruh hierarki. Kalau item punya id yang unik, cukup sediakan `/items/9`.
+Nesting is fine for clear relationships, like `/orders/2/items`, but keep it to one or two levels. A URL like `/shops/3/orders/2/items/9/notes` is hard to use and forces the client to know the whole hierarchy. If items have unique ids, just offer `/items/9`.
 
-## Server contoh
+## A sample server
 
-Server kecil berikut melayani koleksi dan satu anggota. Setiap respons berformat JSON, dan jalur yang nggak dikenal mengembalikan 404.
+The small server below serves a collection and a single member. Every response is JSON, and an unknown path returns 404.
 
 ```js title="server.js"
 import http from 'node:http';
 
 const orders = [
-  { id: 1, item: 'kopi', qty: 2 },
-  { id: 2, item: 'roti', qty: 1 },
+  { id: 1, item: 'coffee', qty: 2 },
+  { id: 2, item: 'bread', qty: 1 },
 ];
 
 http
@@ -71,22 +71,22 @@ curl -s localhost:3000/orders/99; echo
 ```
 
 ```text
-[{"id":1,"item":"kopi","qty":2},{"id":2,"item":"roti","qty":1}]
-{"id":2,"item":"roti","qty":1}
+[{"id":1,"item":"coffee","qty":2},{"id":2,"item":"bread","qty":1}]
+{"id":2,"item":"bread","qty":1}
 {"error":"not_found"}
 ```
 
-## Jangan membocorkan implementasi
+## Don't leak the implementation
 
-URL ialah kontrak jangka panjang. Hindari ekstensi seperti `.php` atau `.json`, nama tabel database, dan id berurutan kalau urutannya sensitif, karena orang bisa menebak jumlah pesananmu atau mencoba id satu per satu. Gunakan id yang nggak mudah ditebak, seperti UUID, untuk resource yang sensitif. Huruf kecil dan tanda hubung (`order-items`) lebih aman dibanding campuran huruf besar kecil, karena path bersifat peka huruf besar.
+A URL is a long-term contract. Avoid extensions like `.php` or `.json`, database table names, and sequential ids when the sequence is sensitive, because people can guess how many orders you have or try ids one by one. Use ids that are hard to guess, like UUIDs, for sensitive resources. Lowercase letters and hyphens (`order-items`) are safer than mixed case, because paths are case sensitive.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Kalau agent merancang endpoint, minta daftar semua URL beserta method-nya sebagai tabel sebelum menulis kode. Periksa tiga hal: nggak ada kata kerja di path, koleksi memakai bentuk jamak, dan penyaring ada di query string.
+<Aside type="tip" title="If an AI agent does the work">
+When an agent designs endpoints, ask for a table of all the URLs with their methods before any code is written. Check three things: no verbs in the path, collections are plural, and filters are in the query string.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Resource ialah kata benda, dan tindakannya dibawa oleh method HTTP, bukan oleh path.
-- Path menunjuk identitas, query string untuk penyaring, pengurutan, dan pembagian halaman.
-- Batasi sarang URL satu atau dua tingkat supaya klien nggak perlu mengenal seluruh hierarki.
-- URL ialah kontrak jangka panjang, jadi jangan membocorkan implementasi atau id yang mudah ditebak.
+- Resources are nouns, and the action is carried by the HTTP method, not by the path.
+- The path points to identity. The query string is for filtering, sorting, and paging.
+- Keep URL nesting to one or two levels so clients don't need to know the whole hierarchy.
+- A URL is a long-term contract, so don't leak the implementation or use ids that are easy to guess.

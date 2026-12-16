@@ -1,17 +1,17 @@
 ---
-title: Batas Input dan Mass Assignment
-description: Membatasi ukuran body, hanya menerima bidang yang diizinkan, dan menolak input berlebih, supaya klien nggak bisa mengubah bidang yang bukan haknya atau menghabiskan memori server.
+title: "Input Limits and Mass Assignment"
+description: "Limit body size, accept only allowed fields, and reject excess input, so clients can't change fields that aren't theirs or use up the server's memory."
 sidebar:
   order: 2
 ---
 
-Input yang nggak dibatasi ialah undangan. Klien bisa mengirim body sebesar berapa pun, atau menyelipkan bidang yang seharusnya nggak bisa diubah. Dua kebiasaan sederhana menutup sebagian besar celah itu: membatasi ukuran, dan menerima bidang berdasarkan daftar yang diizinkan.
+Unlimited input is an invitation. A client can send a body of any size, or slip in fields that shouldn't be changeable. Two simple habits close most of those holes: limit the size, and accept fields from an allowed list.
 
-![Ilustrasi untuk bab Batas Input dan Mass Assignment](../../../assets/chapter-art/security-input-limits.svg)
+![Illustration for the chapter Input Limits and Mass Assignment](../../../assets/chapter-art/security-input-limits.svg)
 
-## Batasi ukuran body
+## Limit the body size
 
-Server yang membaca seluruh body ke memori tanpa batas bisa dilumpuhkan dengan satu permintaan raksasa. Tetapkan ukuran maksimum yang masuk akal untuk endpoint itu, dan tolak sisanya dengan `413 Content Too Large` begitu batas terlewati, tanpa membaca lebih jauh.
+A server that reads the whole body into memory with no limit can be crippled by one huge request. Set a sensible maximum size for that endpoint, and reject the rest with `413 Content Too Large` as soon as the limit is passed, without reading any further.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -56,13 +56,13 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -d "{\"name\":\"$big\"}" localh
 413
 ```
 
-Permintaan normal lolos, dan yang berukuran dua kilobyte langsung ditolak. Server berhenti membaca begitu batas terlampaui.
+A normal request gets through, and one of two kilobytes is refused right away. The server stops reading as soon as the limit is exceeded.
 
 ## Mass assignment
 
-Kesalahan kedua lebih halus. Banyak framework menyalin semua bidang dari body ke objek penyimpanan sekaligus. Penyerang lalu menambahkan bidang yang nggak seharusnya bisa disentuh, seperti `role` atau `isAdmin`, dan server menyimpannya dengan sukarela. Kerentanan ini disebut mass assignment.
+The second mistake is subtler. Many frameworks copy every field from the body into the stored object in one go. An attacker then adds a field that shouldn't be touchable, like `role` or `isAdmin`, and the server happily saves it. This vulnerability is called mass assignment.
 
-Server contoh di atas menghindarinya: ia hanya menyalin bidang dalam daftar `ALLOWED`. Bidang lain diabaikan, dan `role` selalu ditetapkan server.
+The sample server above avoids it: it only copies the fields in the `ALLOWED` list. Other fields are ignored, and `role` is always set by the server.
 
 ```bash
 curl -s -X POST -d '{"name":"Ani","email":"a@x.id","role":"admin"}' localhost:3000/users; echo
@@ -72,15 +72,15 @@ curl -s -X POST -d '{"name":"Ani","email":"a@x.id","role":"admin"}' localhost:30
 {"role":"user","name":"Ani","email":"a@x.id"}
 ```
 
-Penyerang menyertakan `"role":"admin"`, tapi hasilnya tetap `user`. Pendekatan daftar yang diizinkan (allowlist) selalu lebih aman daripada daftar yang dilarang (denylist), karena bidang baru yang kamu tambah besok otomatis aman sampai kamu sengaja membukanya.
+The attacker includes `"role":"admin"`, but the result is still `user`. An allowlist is always safer than a denylist, because a new field you add tomorrow is automatically safe until you deliberately open it up.
 
-## Batas lain yang layak dipasang
+## Other limits worth setting
 
-Selain ukuran, batasi panjang string, jumlah elemen array, kedalaman JSON bersarang, dan waktu pemrosesan. Satu permintaan yang memicu perulangan atas array sejuta elemen bisa menahan server sama efektifnya dengan body yang besar. Pasang juga batas waktu (timeout) untuk permintaan yang lambat, supaya koneksi yang menggantung nggak menumpuk. Kalau ada unggahan berkas, periksa tipe dan ukurannya, dan jangan percaya nama atau tipe yang dikirim klien.
+Besides size, limit string length, the number of array elements, the depth of nested JSON, and processing time. One request that triggers a loop over an array of a million elements can hold a server up just as well as a big body. Set a timeout for slow requests too, so hanging connections don't pile up. If you accept file uploads, check the type and size, and don't trust the name or type the client sends.
 
-## Ringkasan
+## Summary
 
-- Tetapkan ukuran body maksimum dan balas 413 begitu terlampaui, tanpa membaca lebih jauh.
-- Mass assignment terjadi saat server menyalin semua bidang dari klien. Hindari dengan daftar bidang yang diizinkan.
-- Daftar yang diizinkan lebih aman daripada daftar yang dilarang, karena bidang baru otomatis tertutup.
-- Batasi juga panjang string, ukuran array, kedalaman JSON, dan waktu pemrosesan.
+- Set a maximum body size and reply 413 as soon as it is exceeded, without reading further.
+- Mass assignment happens when the server copies every field from the client. Avoid it with a list of allowed fields.
+- An allowlist is safer than a denylist, because new fields are closed by default.
+- Limit string length, array size, JSON depth, and processing time too.

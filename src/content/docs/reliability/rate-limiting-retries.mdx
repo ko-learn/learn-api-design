@@ -1,19 +1,19 @@
 ---
-title: Rate Limiting dan Retry yang Sopan
-description: Membatasi laju permintaan dengan token bucket, membalas 429 dengan Retry-After, dan menulis klien yang mengulang dengan backoff eksponensial supaya nggak memperburuk keadaan.
+title: "Rate Limiting and Polite Retries"
+description: "Limit request rates with a token bucket, answer 429 with Retry-After, and write clients that retry with exponential backoff so they don't make things worse."
 sidebar:
   order: 2
 ---
 
-Tanpa pembatas, satu klien yang berulah bisa menghabiskan kapasitas semua orang. Rate limiting melindungi server, dan retry yang sopan melindungi klien dari kegagalan sementara. Dua-duanya perlu dirancang bersama.
+Without a limiter, one misbehaving client can use up everyone's capacity. Rate limiting protects the server, and polite retries protect the client from temporary failures. The two need to be designed together.
 
-![Ilustrasi untuk bab Rate Limiting dan Retry yang Sopan](../../../assets/chapter-art/reliability-rate-limiting-retries.svg)
+![Illustration for the chapter Rate Limiting and Polite Retries](../../../assets/chapter-art/reliability-rate-limiting-retries.svg)
 
-## Token bucket
+## The token bucket
 
-Bayangkan ember berisi token. Tiap permintaan mengambil satu token. Ember diisi kembali dengan laju tetap, misalnya satu token per detik, sampai penuh. Kalau ember kosong, permintaan ditolak. Model ini mengizinkan ledakan singkat (selama masih ada token) sambil membatasi laju rata-rata.
+Picture a bucket of tokens. Each request takes one token. The bucket refills at a fixed rate, say one token per second, until it is full. If the bucket is empty, the request is refused. This model allows short bursts (as long as tokens remain) while limiting the average rate.
 
-Implementasinya kecil. Agar contoh deterministik, waktu dikirim sebagai parameter, bukan dibaca dari jam.
+The implementation is small. To keep the example deterministic, time is passed in as a parameter instead of read from the clock.
 
 ```js
 class TokenBucket {
@@ -37,19 +37,19 @@ class TokenBucket {
 }
 
 const bucket = new TokenBucket(3, 1);
-const results = [0, 0, 0, 0, 0.5, 1.5, 3].map((t) => (bucket.take(t) ? 'ok' : 'tolak'));
+const results = [0, 0, 0, 0, 0.5, 1.5, 3].map((t) => (bucket.take(t) ? 'ok' : 'deny'));
 console.log(results.join(' '));
 ```
 
 ```text
-ok ok ok tolak tolak ok ok
+ok ok ok deny deny ok ok
 ```
 
-Tiga permintaan pertama menghabiskan ember. Yang keempat ditolak. Pada detik 0,5 baru terisi setengah token, jadi masih ditolak. Pada detik 1,5 ada cukup token untuk satu permintaan lagi, dan pada detik 3 ember sudah terisi ulang.
+The first three requests empty the bucket. The fourth is refused. At 0.5 seconds only half a token has come back, so it is still refused. At 1.5 seconds there is enough for one more request, and by second 3 the bucket has refilled.
 
-## Membalas 429 dengan petunjuk
+## Answering 429 with a hint
 
-Saat menolak, balas `429 Too Many Requests` dan beri tahu kapan klien boleh mencoba lagi lewat header `Retry-After` (dalam detik). Tanpa petunjuk, klien akan menebak, dan tebakan yang buruk menambah beban. Server berikut membatasi tiga permintaan per jendela, lalu menolak sisanya.
+When you refuse a request, reply `429 Too Many Requests` and tell the client when it may try again with the `Retry-After` header (in seconds). Without a hint, clients guess, and bad guesses add load. The server below allows three requests per window, then refuses the rest.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -86,9 +86,9 @@ curl -si localhost:3000/ | tr -d '\r' | grep -i '^retry-after'
 Retry-After: 1
 ```
 
-## Klien yang sopan
+## A polite client
 
-Klien yang menerima 429 atau 503 sebaiknya menunggu sebelum mencoba lagi. Kalau ada `Retry-After`, patuhi. Kalau nggak, pakai backoff eksponensial: tunggu 100 ms, lalu 200, 400, 800, dan seterusnya sampai batas. Tambahkan jitter, yaitu sedikit acak pada tiap jeda, supaya seribu klien yang gagal bersamaan nggak mencoba lagi bersamaan juga.
+A client that gets a 429 or 503 should wait before trying again. If there is a `Retry-After`, obey it. If not, use exponential backoff: wait 100 ms, then 200, 400, 800, and so on up to a cap. Add jitter, a little randomness in each pause, so a thousand clients that failed together don't all retry together too.
 
 ```js
 function backoffDelays(attempts, baseMs, capMs) {
@@ -102,15 +102,15 @@ console.log(backoffDelays(6, 100, 1000));
 [ 100, 200, 400, 800, 1000, 1000 ]
 ```
 
-Batasi jumlah percobaan juga. Mengulang tanpa akhir mengubah gangguan kecil menjadi gangguan besar. Dan ulangi hanya permintaan yang aman: `GET`, atau `POST` yang membawa idempotency key.
+Limit the number of attempts as well. Retrying forever turns a small disruption into a big one. And only retry requests that are safe: a `GET`, or a `POST` that carries an idempotency key.
 
-## Siapa yang dibatasi
+## Who gets limited
 
-Tentukan dulu apa yang dihitung: alamat IP, kunci API, atau pengguna. IP mudah diterapkan tapi menghukum semua orang di balik satu jaringan kantor atau seluler. Kunci API atau id pengguna lebih adil, tapi hanya bekerja setelah autentikasi. Banyak API memakai dua lapis: batas longgar per IP untuk menahan lonjakan kasar, dan batas per pengguna yang lebih rinci. Sertakan juga header seperti `RateLimit-Remaining` supaya klien bisa mengatur lajunya sebelum ditolak.
+First decide what you count: IP address, API key, or user. An IP is easy to apply, but it punishes everyone behind one office or mobile network. An API key or user id is fairer, but only works after authentication. Many APIs use two layers: a loose per-IP limit to hold off rough spikes, and a more detailed per-user limit. Include headers like `RateLimit-Remaining` too, so clients can pace themselves before they get refused.
 
-## Ringkasan
+## Summary
 
-- Token bucket mengizinkan ledakan singkat sambil membatasi laju rata-rata.
-- Balas 429 dengan header `Retry-After` supaya klien tahu kapan boleh mencoba lagi.
-- Klien sebaiknya memakai backoff eksponensial dengan jitter dan batas jumlah percobaan.
-- Ulangi hanya permintaan yang aman diulang, yaitu yang idempoten atau memakai idempotency key.
+- A token bucket allows short bursts while limiting the average rate.
+- Reply 429 with a `Retry-After` header so the client knows when it may try again.
+- Clients should use exponential backoff with jitter and a cap on attempts.
+- Retry only requests that are safe to repeat, meaning idempotent ones or ones with an idempotency key.

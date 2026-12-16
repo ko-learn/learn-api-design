@@ -1,45 +1,45 @@
 ---
-title: Kompatibilitas ke Belakang
-description: Membedakan perubahan API yang aman dari yang merusak klien lama, dengan daftar periksa praktis dan contoh pemeriksa otomatis yang membandingkan dua versi respons.
+title: "Backward Compatibility"
+description: "Tell API changes that are safe from changes that break old clients, with a practical checklist and an automatic checker that compares two versions of a response."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Begitu API dipakai orang lain, kamu nggak bisa lagi mengubahnya sesuka hati. Klien yang ditulis setahun lalu masih berjalan, dan perubahan yang tampak kecil bagimu bisa mematikannya. Kompatibilitas ke belakang berarti klien lama tetap bekerja.
+Once other people use your API, you can't change it whenever you like. A client written a year ago is still running, and a change that looks small to you can take it down. Backward compatibility means old clients keep working.
 
-![Ilustrasi untuk bab Kompatibilitas ke Belakang](../../../assets/chapter-art/contract-backward-compatibility.svg)
+![Illustration for the chapter Backward Compatibility](../../../assets/chapter-art/contract-backward-compatibility.svg)
 
-## Aman dan merusak
+## Safe versus breaking
 
-Perubahan yang aman biasanya hanya menambah. Menambah kolom baru di respons, endpoint baru, atau parameter opsional nggak mengganggu klien yang nggak mengenalnya. Perubahan yang merusak menghilangkan atau mengubah arti sesuatu yang sudah dipakai.
+Safe changes usually only add things. A new field in a response, a new endpoint, or an optional parameter won't bother clients that don't know about it. A breaking change removes something or changes the meaning of something already in use.
 
-| Perubahan | Aman? | Alasan |
+| Change | Safe? | Why |
 | --- | --- | --- |
-| Menambah kolom di respons | Ya | Klien lama mengabaikannya |
-| Menambah parameter opsional | Ya | Klien lama nggak mengirimnya |
-| Menambah endpoint baru | Ya | Nggak ada yang memanggilnya |
-| Menghapus kolom respons | Nggak | Klien yang membacanya rusak |
-| Mengganti nama kolom | Nggak | Sama dengan menghapus yang lama |
-| Mengubah tipe kolom | Nggak | `"10"` menjadi `10` memecahkan parser ketat |
-| Membuat parameter wajib | Nggak | Klien lama nggak mengirimnya |
-| Mengubah arti nilai | Nggak | Paling berbahaya karena nggak terlihat |
+| Add a response field | Yes | Old clients ignore it |
+| Add an optional parameter | Yes | Old clients don't send it |
+| Add a new endpoint | Yes | Nobody calls it yet |
+| Remove a response field | No | Clients that read it break |
+| Rename a field | No | Same as removing the old one |
+| Change a field's type | No | `"10"` becoming `10` breaks a strict parser |
+| Make a parameter required | No | Old clients don't send it |
+| Change what a value means | No | The most dangerous, because you can't see it |
 
-Baris terakhir paling licik. Mengubah `status: 1` dari "aktif" menjadi "ditangguhkan" nggak merusak bentuk apa pun, tapi merusak semua yang bergantung padanya.
+The last row is the sneakiest. Changing `status: 1` from "active" to "suspended" doesn't alter any shape, but it breaks everything that depends on it.
 
-## Pemeriksa otomatis
+## An automatic checker
 
-Perbandingan manual gampang terlewat. Contoh sederhana membandingkan dua contoh respons dan melaporkan kolom yang hilang atau berubah tipe. Alat sungguhan membandingkan spesifikasi OpenAPI, tapi idenya sama.
+A manual comparison is easy to get wrong. The example below compares two sample responses and reports any field that went missing or changed type. Real tools compare OpenAPI specs, but the idea is the same.
 
 ```js
 function findBreaks(oldResponse, newResponse) {
   const problems = [];
   for (const [key, value] of Object.entries(oldResponse)) {
     if (!(key in newResponse)) {
-      problems.push(`kolom hilang: ${key}`);
+      problems.push(`missing field: ${key}`);
     } else if (typeof newResponse[key] !== typeof value) {
-      problems.push(`tipe berubah: ${key} (${typeof value} -> ${typeof newResponse[key]})`);
+      problems.push(`type changed: ${key} (${typeof value} -> ${typeof newResponse[key]})`);
     }
   }
   return problems;
@@ -52,26 +52,26 @@ console.log(findBreaks(v1, v2));
 ```
 
 ```text
-[ 'tipe berubah: id (number -> string)', 'kolom hilang: name' ]
+[ 'type changed: id (number -> string)', 'missing field: name' ]
 ```
 
-Dua masalah ditemukan: `id` berubah dari angka menjadi string, dan `name` hilang karena diganti `fullName`. Kolom baru `currency` nggak dilaporkan, karena menambah itu aman.
+Two problems turn up: `id` changed from a number to a string, and `name` is gone because it was replaced by `fullName`. The new `currency` field isn't reported, because adding a field is safe.
 
-## Cara mengganti dengan aman
+## How to replace something safely
 
-Kalau kamu harus mengganti nama kolom, lakukan bertahap. Tambahkan kolom baru sambil mempertahankan yang lama, umumkan penghentiannya, pantau siapa yang masih memakai yang lama, lalu hapus setelah masa transisi yang cukup panjang. Di respons, keduanya hidup berdampingan untuk sementara.
+If you have to rename a field, do it in stages. Add the new field and keep the old one, announce that the old one is deprecated, watch who still uses it, and remove it after a transition period that is long enough. For a while, both live side by side in the response.
 
-## Klien juga punya tanggung jawab
+## Clients have a job too
 
-Dokumentasikan bahwa klien harus mengabaikan kolom yang nggak dikenal, karena itulah yang membuat penambahan aman. Klien yang gagal saat melihat kolom baru memaksa setiap penambahan jadi perubahan merusak.
+Document that clients must ignore fields they don't recognize, because that's what makes additions safe. A client that fails when it sees a new field turns every addition into a breaking change.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Saat agent mengubah respons API, minta ia membandingkan bentuk lama dan baru, lalu mendaftar setiap kolom yang hilang, berubah tipe, atau berubah arti. Tambahkan pemeriksa kompatibilitas ke CI supaya perubahan merusak ketahuan sebelum rilis.
+<Aside type="tip" title="If an AI agent does the work">
+When an agent changes an API response, ask it to compare the old and new shapes and list every field that disappeared, changed type, or changed meaning. Put a compatibility checker in CI so breaking changes are caught before release.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Menambah kolom, parameter opsional, atau endpoint aman, tapi menghapus, mengganti nama, dan mengubah tipe merusak.
-- Perubahan arti nilai paling berbahaya karena bentuknya tetap sama.
-- Bandingkan versi lama dan baru secara otomatis, idealnya dari spesifikasi.
-- Ganti bertahap: tambah yang baru, umumkan penghentian, pantau, lalu hapus.
+- Adding fields, optional parameters, or endpoints is safe, but removing, renaming, and retyping break clients.
+- Changing what a value means is the most dangerous, because the shape stays the same.
+- Compare old and new versions automatically, ideally from the spec.
+- Replace in stages: add the new, announce the deprecation, watch usage, then remove.

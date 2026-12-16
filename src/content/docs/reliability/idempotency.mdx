@@ -1,23 +1,23 @@
 ---
-title: Idempotency pada Permintaan POST
-description: Mencegah efek ganda saat klien mengulang permintaan dengan Idempotency-Key, sehingga pembayaran atau pesanan nggak tercatat dua kali ketika jaringan gagal di tengah jalan.
+title: "Idempotency for POST Requests"
+description: "Prevent double effects when a client repeats a request, using an Idempotency-Key, so a payment or order isn't recorded twice when the network fails midway."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Jaringan sering gagal dengan cara yang membingungkan: klien mengirim permintaan, server memprosesnya, tapi jawabannya hilang di jalan. Klien nggak tahu apakah permintaannya berhasil. Mengulang berisiko memproses dua kali. Idempotency menyelesaikan dilema itu.
+Networks often fail in confusing ways: the client sends a request, the server processes it, but the answer gets lost on the way. The client doesn't know whether the request worked. Retrying risks processing it twice. Idempotency solves that dilemma.
 
-![Ilustrasi untuk bab Idempotency pada Permintaan POST](../../../assets/chapter-art/reliability-idempotency.svg)
+![Illustration for the chapter Idempotency for POST Requests](../../../assets/chapter-art/reliability-idempotency.svg)
 
-## Kenapa POST berbahaya diulang
+## Why repeating a POST is dangerous
 
-`GET`, `PUT`, dan `DELETE` aman diulang karena hasilnya sama. `POST` nggak punya jaminan itu: dua `POST /payments` bisa menjadi dua pembayaran. Klien yang baik mengulang saat ragu, karena itu satu-satunya cara memastikan permintaan sampai. Tanpa perlindungan, pengulangan yang sopan berubah jadi tagihan ganda.
+`GET`, `PUT`, and `DELETE` are safe to repeat because the result is the same. `POST` has no such guarantee: two `POST /payments` can become two payments. A good client retries when in doubt, because that is the only way to be sure a request got through. Without protection, a polite retry turns into a double charge.
 
-## Idempotency key
+## The idempotency key
 
-Solusinya: klien membuat satu kunci unik untuk tiap niat, misalnya UUID, dan mengirimkannya di header `Idempotency-Key`. Server menyimpan hasil pertama untuk kunci itu. Kalau kunci yang sama datang lagi, server mengembalikan hasil yang tersimpan tanpa memproses ulang. Klien boleh mengulang sebanyak yang ia mau.
+The solution: the client makes one unique key for each intent, for example a UUID, and sends it in the `Idempotency-Key` header. The server stores the first result for that key. If the same key comes again, the server returns the stored result without processing it again. The client may retry as many times as it likes.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -44,7 +44,7 @@ http
 API on port 3000
 ```
 
-Kirim kunci yang sama dua kali, lalu kunci yang berbeda:
+Send the same key twice, then a different key:
 
 ```bash
 pay() { curl -s -X POST -H "Idempotency-Key: $1" localhost:3000/payments; echo; }
@@ -61,24 +61,24 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:3000/payments
 400
 ```
 
-Dua permintaan pertama memakai kunci yang sama dan mendapat pembayaran yang sama (`id` 1), jadi cuma satu pembayaran yang tercatat. Kunci baru menghasilkan pembayaran baru. Permintaan tanpa kunci ditolak, karena endpoint ini sengaja mewajibkannya.
+The first two requests use the same key and get the same payment (`id` 1), so only one payment is recorded. A new key produces a new payment. A request with no key is rejected, because this endpoint deliberately requires one.
 
-## Hal yang sering terlewat
+## What often gets missed
 
-Server contoh ini menyederhanakan banyak hal. Di sistem nyata kamu perlu memikirkan:
+This sample server simplifies a lot. In a real system you need to think about:
 
-- Kunci harus disimpan dengan masa berlaku, misalnya 24 jam, supaya penyimpanan nggak membengkak.
-- Kalau kunci yang sama datang dengan isi permintaan berbeda, tolak dengan 422. Itu hampir pasti bug di klien.
-- Kalau dua permintaan dengan kunci sama tiba bersamaan, yang kedua harus menunggu atau ditolak sementara, bukan memproses dobel.
-- Simpan kunci dan hasil dalam transaksi yang sama dengan efeknya, supaya nggak ada keadaan setengah jadi.
+- Keys must be stored with an expiry, say 24 hours, so storage doesn't balloon.
+- If the same key arrives with a different request body, reject it with 422. That is almost certainly a bug in the client.
+- If two requests with the same key arrive at the same time, the second must wait or be turned away for now, not processed twice.
+- Store the key and the result in the same transaction as the effect, so there is no half-finished state.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Kalau agent memanggil API yang mengubah keadaan, pastikan ia menyertakan idempotency key dan memakai kunci yang sama saat mengulang. Agent yang mengulang tanpa kunci setelah timeout bisa membuat pesanan ganda tanpa ada yang menyadarinya.
+<Aside type="tip" title="If an AI agent does the work">
+When an agent calls an API that changes state, make sure it sends an idempotency key and reuses the same key when it retries. An agent that retries without a key after a timeout can create duplicate orders without anyone noticing.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `POST` nggak aman diulang, padahal klien perlu mengulang saat respons hilang.
-- Klien mengirim `Idempotency-Key` unik per niat, dan server mengembalikan hasil tersimpan untuk kunci yang sama.
-- Simpan kunci dengan masa berlaku, dan tolak kunci yang sama dengan isi permintaan berbeda.
-- Pastikan penyimpanan kunci dan efeknya terjadi dalam satu transaksi.
+- `POST` isn't safe to repeat, yet clients need to retry when a response is lost.
+- The client sends a unique `Idempotency-Key` per intent, and the server returns the stored result for the same key.
+- Store keys with an expiry, and reject the same key with a different request body.
+- Make sure the key store and the effect happen in one transaction.
