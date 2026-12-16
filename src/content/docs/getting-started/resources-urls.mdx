@@ -15,7 +15,7 @@ Designing an API starts with a question: what things does this system manage? Th
 
 A URL points to a thing, not to an action. The action is already carried by the HTTP method, which the next chapter covers. So `GET /orders` is better than `GET /getOrders`, and `POST /orders` is better than `POST /createOrder`. Use the plural for collections, and put the identity in the path for a single member: `/orders/2`.
 
-```text title="Rancangan URL"
+```text title="URL design"
 Bad                            Better
 GET  /getAllOrders             GET    /orders
 POST /createOrder              POST   /orders

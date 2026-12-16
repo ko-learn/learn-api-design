@@ -13,7 +13,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Learn API Design',
-			description: "Learn to design HTTP APIs in English: resources and URLs, status codes, pagination, error formats, versioning, idempotency, rate limits, authentication, and APIs that work well for AI agents.",
+			description: "Learn to design HTTP APIs: resources and URLs, status codes, pagination, error formats, versioning, idempotency, rate limits, authentication, and APIs that work well for AI agents.",
 			defaultLocale: 'root',
 			locales: { root: { label: 'English', lang: 'en' } },
 			lastUpdated: false,

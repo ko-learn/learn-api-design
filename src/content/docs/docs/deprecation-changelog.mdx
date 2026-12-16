@@ -19,7 +19,7 @@ A good retirement moves in stages, not one day of death. First, announce that th
 
 Standard HTTP headers help clients and tools detect a deprecation without reading a blog. The `Deprecation` header says the endpoint has been deprecated, and `Sunset` gives the date it goes dark. A `Link` header can point to a migration guide.
 
-```text title="Respons dari endpoint yang dihentikan"
+```text title="Response from a deprecated endpoint"
 HTTP/1.1 200 OK
 Deprecation: true
 Sunset: Wed, 01 Jul 2027 00:00:00 GMT
@@ -61,7 +61,7 @@ Two clients still use the old version, and `shop-a` uses it the most. Those are 
 
 A changelog should be written for the people who use the API, not for the internal team. Group entries by type, give the date, and clearly mark what breaks. A good entry says what changed, why, and what users need to do.
 
-```text title="Contoh entri"
+```text title="Example entry"
 2027-01-15
 Deprecated: GET /v1/orders. Use GET /v2/orders.
   Difference: the "total" field is now an object { amount, currency }.
