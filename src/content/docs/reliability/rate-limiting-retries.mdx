@@ -5,13 +5,13 @@ sidebar:
   order: 2
 ---
 
-A water pipe can only carry so much. If one house opens every tap, the neighbors get a trickle. An API without a limiter works the same way: one misbehaving client can use up everyone's capacity. Rate limiting protects the server, and polite retries protect the client from short failures. You need to design the two together.
+A water pipe can only carry so much. If one house opens every tap, the neighbors get a trickle. An API without a limiter is that pipe: one misbehaving client can use up everyone's capacity. Rate limiting protects the server, and polite retries protect the client from short failures. You need to design the two together.
 
 ![Illustration for the chapter Rate Limiting and Polite Retries](../../../assets/chapter-art/reliability-rate-limiting-retries.svg)
 
 ## The token bucket
 
-Picture a bucket of tokens. Each request takes one token out. The bucket refills at a fixed rate, say one token per second, until it's full. If the bucket is empty, the request is refused. This allows short bursts, as long as there are tokens left, and still limits the average rate.
+A common way to set the limit is a bucket of tokens. Each request takes one token out. The bucket refills at a fixed rate, say one token per second, until it's full. If the bucket is empty, the request is refused. This allows short bursts, as long as there are tokens left, and still limits the average rate.
 
 The code is small. We pass the time in as a parameter instead of reading the clock, so the example gives the same output every time.
 

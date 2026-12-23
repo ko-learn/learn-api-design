@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-You press "Pay", the page freezes, and you don't know whether the payment went through. Do you press it again? A client has the same problem. It sends a request, the server processes it, but the answer gets lost on the way back. If the client tries again, the server may process it twice. Idempotency solves this problem: repeating the request has no extra effect.
+You press "Pay", the page freezes, and you don't know whether the payment went through. Do you press it again? A client that calls your API ends up in front of that frozen page all the time. It sends a request, the server processes it, but the answer gets lost on the way back. If the client tries again, the server may process it twice. Idempotency solves this problem: repeating the request has no extra effect.
 
 ![Illustration for the chapter Idempotency for POST Requests](../../../assets/chapter-art/reliability-idempotency.svg)
 
