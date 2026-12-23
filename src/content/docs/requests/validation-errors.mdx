@@ -7,17 +7,17 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Every input from outside must be treated as untrusted, including from your own clients. Validating at the door keeps data clean and gives clients useful messages.
+A good bouncer checks your ticket at the door, not after you've sat down. Treat every input from outside as untrusted, even when it comes from your own clients. If you validate at the door, your data stays clean and clients get useful messages.
 
 ![Illustration for the chapter Input Validation](../../../assets/chapter-art/requests-validation-errors.svg)
 
 ## Two kinds of errors
 
-There are two different failures, and their statuses differ too. If the request body isn't valid JSON, the server can't even read it: reply `400 Bad Request`. If the JSON is valid but a value is wrong, for example a negative `qty`, reply `422 Unprocessable Content`. Some teams use 400 for both. What matters is being consistent and telling the client what is wrong.
+Two different things can go wrong, and each has its own status. If the request body isn't valid JSON, the server can't even read it, so reply `400 Bad Request`. If the JSON is valid but a value is wrong, for example a negative `qty`, reply `422 Unprocessable Content`. Some teams use 400 for both, and that's fine too. Just be consistent, and tell the client what is wrong.
 
 ## Rules you can test
 
-Keep the validation rules separate from the server so they can be tested on their own. The function below checks an order and collects all the errors, instead of stopping at the first. A client that sends three mistakes should get three messages in one response, not three round trips.
+Keep the validation rules separate from the server, so you can test them on their own. The function below checks an order and collects all the errors instead of stopping at the first one. A client that makes three mistakes should get three messages in one response, not three round trips.
 
 ```js
 function validateOrder(input) {
@@ -42,7 +42,7 @@ console.log(validateOrder({}).length);
 2
 ```
 
-Notice `Number.isInteger`: both `'2'` (a string) and `2.5` are rejected. JavaScript often loosens types silently, so check the type explicitly.
+Look at `Number.isInteger`. It rejects both `'2'` (a string) and `2.5`. JavaScript often converts types without telling you, so check the type explicitly.
 
 ## Using it in the server
 
@@ -102,21 +102,24 @@ post '{"item":"","qty":0}'
 422
 ```
 
-The results match: a valid order is accepted, broken JSON gets 400, and a wrong value gets 422.
+The results are what we wanted: a valid order is accepted, broken JSON gets 400, and a wrong value gets 422.
 
 <Aside type="caution" title="Validation on the client isn't enough">
-Checks in a form are only for the user's convenience. Anyone can call your API directly with curl and skip them. Rules that protect data integrity must always run on the server.
+Checks in a form are only there to help the user. Anyone can call your API directly with curl and skip them. Rules that protect your data must always run on the server.
 </Aside>
 
 ## Normalize before checking
 
-Besides rejecting, you can also tidy up. Trim spaces from the start and end of text, lowercase an email address, and drop fields you don't recognize. But do it openly and consistently, not by silently changing values in ways that will surprise clients. A safe rule: normalize the trivial, reject the ambiguous.
+You don't only have to reject things. You can also tidy up. Trim spaces from the start and end of text, lowercase an email address, and drop fields you don't recognize. Do it openly and always in the same way, though. Don't silently change values in ways that surprise the client. A safe rule is to fix what's trivial and reject what's unclear.
 
-One more thing: check the upper limit, not just the lower one. Text with no maximum length, or a number with no range, is an entry point for data that breaks displays, reports, or storage. The chapter on input limits covers the security side further.
+Also check the upper limit, not just the lower one. Text with no maximum length, or a number with no range, lets in data that breaks your screens, reports, or storage. The chapter on input limits says more about the security side.
 
 ## Summary
 
-- Broken JSON gets 400. Valid JSON with a wrong value gets 422.
-- Collect all the errors in one response, each with a field name and a message.
-- Check types explicitly, because JavaScript loosens types easily without warning.
-- Server-side validation is required, whatever has already been checked on the client.
+Broken JSON gets 400. Valid JSON with a wrong value gets 422. Collect all the errors in one response, each with a field name and a message. Check types explicitly, because JavaScript converts them easily and without warning.
+
+You always need validation on the server, no matter what the client has already checked.
+
+---
+
+**Reviewer's Note:** `null` is valid JSON, and `validateOrder(null)` throws an error when it reads `input.item`. In the sample server nobody catches that error, so one request with the body `null` stops the process. Check that the input is a non-null object first. The success response also spreads all of `input`, which returns unknown fields and lets a client overwrite `id`. Copy only the fields you know.

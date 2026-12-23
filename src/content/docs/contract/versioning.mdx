@@ -5,15 +5,15 @@ sidebar:
   order: 2
 ---
 
-An API that is in use is a promise. Any change can break a client you've never met. Versioning is how you change without breaking that promise.
+When a shop moves, it doesn't just lock the door. It puts up a sign with the new address and keeps the old place open for a while. An API that people use is a promise in the same way, and any change can break a client you've never met. Versioning is how you change things without breaking that promise.
 
 ![Illustration for the chapter Versioning Without Breaking Clients](../../../assets/chapter-art/contract-versioning.svg)
 
 ## Safe and breaking changes
 
-Adding something is almost always safe: a new response field, a new endpoint, a new optional parameter. A good client ignores fields it doesn't recognize. What breaks things is removing or renaming a field, changing a type, narrowing the values you accept, changing what a field means, and adding a required parameter.
+Adding something is almost always safe: a new response field, a new endpoint, a new optional parameter. A good client ignores fields it doesn't recognize. Other changes break clients: removing or renaming a field, changing a type, accepting fewer values than before, changing what a field means, or adding a required parameter.
 
-The function below compares two response shapes and labels each difference. It's a small version of the contract checkers that big teams use.
+The function below compares two response shapes and puts a label on each difference. It's a small version of the contract checkers that big teams use.
 
 ```js
 function diffShape(before, after) {
@@ -42,11 +42,11 @@ safe: firstName added
 safe: lastName added
 ```
 
-Replacing `name` with two fields looks tidy, but removing `name` breaks every client that reads it. The safe fix: add `firstName` and `lastName`, keep sending `name`, and announce that `name` will be removed later.
+Replacing `name` with two fields looks tidy, but removing `name` breaks every client that reads it. The safe way is to add `firstName` and `lastName`, keep sending `name`, and announce that `name` will be removed later.
 
 ## Versions in the URL
 
-When a breaking change really can't be avoided, create a new version and run it next to the old one. The easiest approach to understand and to cache is to put the version in the URL: `/v1/users` and `/v2/users`. The alternatives are a custom header or a media type, which are "purer" but harder to try in a browser and with curl. For most teams, a version in the URL is enough.
+When you really can't avoid a breaking change, create a new version and run it next to the old one. It's easiest to understand and to cache if you put the version in the URL: `/v1/users` and `/v2/users`. You can also use a custom header or a media type. Some people find that "purer", but it's harder to try in a browser and with curl. For most teams, a version in the URL is enough.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -72,7 +72,7 @@ http
 API on port 3000
 ```
 
-The old version carries two headers that tell clients what is coming. `Deprecation` says this version is outdated, and `Sunset` gives the last date it will be served.
+The old version carries two headers that tell clients what's coming. `Deprecation` says this version is outdated, and `Sunset` gives the last date it will be served.
 
 ```bash
 curl -si localhost:3000/v1/users/1 | tr -d '\r' | grep -E '^(Deprecation|Sunset)'
@@ -87,11 +87,14 @@ Sunset: Wed, 30 Jun 2027 00:00:00 GMT
 
 ## Shutting down an old version
 
-Give enough time, measure who still uses the old version through the logs, and contact them before the sunset date. Don't shut a version down just because the date arrived if big users remain. One new version every few years is far healthier than one every month, because every live version is extra code you have to maintain.
+Give clients enough time. Use your logs to measure who still uses the old version, and contact them before the sunset date. If big users remain, don't shut the version down just because the date has arrived. One new version every few years is far healthier than one every month, because every live version is extra code you have to maintain.
 
 ## Summary
 
-- Adding fields or endpoints is safe. Removing, renaming, or retyping breaks clients.
-- When you want to replace something, add the new one first, keep the old one, then announce its removal.
-- A version in the URL is the easiest to understand and try. Run the old and new versions side by side.
-- Mark old versions with the `Deprecation` and `Sunset` headers, and measure who uses them before shutting down.
+Adding fields or endpoints is safe. Removing something, renaming it, or changing its type breaks clients. When you want to replace something, add the new one first, keep the old one, then announce its removal.
+
+A version in the URL is the easiest to understand and try. Run the old and new versions side by side, and mark the old one with the `Deprecation` and `Sunset` headers. Measure who still uses it before you shut it down.
+
+---
+
+**Reviewer's Note:** `Deprecation: true` comes from an early draft. The final standard, RFC 9745, uses a date written as a Unix timestamp with `@` in front, for example `Deprecation: @1688169599`. The sample checker also only sees missing fields and changed types. It can't see a change in meaning, or a list of accepted values that got shorter.

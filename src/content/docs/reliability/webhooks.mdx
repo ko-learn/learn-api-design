@@ -7,13 +7,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A webhook is a way for one server to tell another that something happened, by calling a URL you provide. It sounds easy, but networks aren't reliable, so a good design assumes messages can be lost, late, or delivered twice.
+Instead of calling the post office every hour to ask about your package, you'd rather have them call you. A webhook does that for servers: one server tells another that something happened by calling a URL you provide. It sounds easy, but networks aren't reliable. A good design expects messages to get lost, arrive late, or arrive twice.
 
 ![Illustration for the chapter Reliable Webhooks](../../../assets/chapter-art/reliability-webhooks.svg)
 
 ## Signatures: who sent it
 
-A webhook URL can be guessed, so the receiver must make sure a message really comes from a legitimate sender. The way to do that is an HMAC signature: the sender computes a hash of the message body with a shared secret and sends it in a header. The receiver recomputes it and compares.
+Someone can guess a webhook URL, so the receiver has to make sure that a message really comes from the right sender. That's what an HMAC signature is for. The sender computes a hash of the message body with a shared secret and sends it in a header. The receiver computes the same hash and compares the two.
 
 ```js
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -44,17 +44,17 @@ tampered: false
 forged signature: false
 ```
 
-The genuine message passes, but a message with changed content or a fake signature is rejected. The comparison uses `timingSafeEqual` so the time the check takes doesn't leak information.
+The real message passes. A message with changed content or a fake signature is rejected. The comparison uses `timingSafeEqual`, so the time the check takes doesn't give anything away.
 
 ## Retries and duplicates
 
-If the receiver doesn't answer with a success status, the sender should try again with longer and longer pauses, for example 1 minute, 5 minutes, 30 minutes, then stop after a few attempts. The consequence: the receiver may get the same message many times, for example when the reply was lost even though the message had been processed.
+If the receiver doesn't answer with a success status, the sender should try again with longer and longer pauses, for example 1 minute, 5 minutes, 30 minutes, and then stop after a few attempts. This means the receiver may get the same message many times. It happens, for example, when the message was processed but the reply got lost.
 
 ![How a webhook is delivered](../../../assets/diagrams/webhook-retry.svg)
 
 ## An idempotent receiver
 
-Every event has a unique id. The receiver stores the ids it has processed and skips duplicates, so processing twice doesn't produce a double effect, like shipping an item twice.
+Every event has a unique id. The receiver stores the ids it has processed and skips duplicates. That way a repeated message has no second effect, like shipping an item twice.
 
 ```js
 const processed = new Set();
@@ -80,23 +80,26 @@ processed
 shipped: [ 'A1', 'B2' ]
 ```
 
-Event `evt_1` arrives twice but only ships one order. In a real system the set of ids lives in a database with a unique constraint, so it stays safe even with several receiver processes.
+Event `evt_1` arrives twice but only ships one order. In a real system, the set of ids lives in a database with a unique constraint, so it stays safe even when several receiver processes are running.
 
 ## Reply fast, work later
 
-The receiver should answer 200 as quickly as possible, then process in the background through a queue. Slow processing makes the sender think it failed and send again, which adds more duplicates.
+The receiver should answer 200 as quickly as possible, then do the real work in the background through a queue. If the work is slow, the sender thinks it failed and sends the message again, and you get even more duplicates.
 
 ## Don't forget observability
 
-Log every delivery and its reply, and provide a way to resend a specific event by hand. When a customer asks "why didn't my webhook arrive", that history answers it.
+Log every delivery and its reply, and offer a way to resend a specific event by hand. When a customer asks "why didn't my webhook arrive", that history has the answer.
 
 <Aside type="tip" title="If an AI agent does the work">
-Check a webhook receiver written by an agent: the signature is verified with a constant-time comparison, event ids are stored so duplicates are rejected, and the reply goes out before the heavy work.
+Check three things in a webhook receiver written by an agent. The signature must be verified with a constant-time comparison. Event ids must be stored so duplicates are rejected. And the reply must go out before the heavy work starts.
 </Aside>
 
 ## Summary
 
-- Verify the HMAC signature so only legitimate senders are accepted.
-- The sender retries with growing pauses, so duplicates will happen.
-- An idempotent receiver stores event ids and skips the ones it has already processed.
-- Reply fast, process in a queue, and keep a delivery history.
+Verify the HMAC signature, so you only accept messages from the right sender. The sender retries with growing pauses, so duplicates will happen. An idempotent receiver stores the event ids and skips the ones it has already processed.
+
+Reply fast, do the work in a queue, and keep a delivery history.
+
+---
+
+**Reviewer's Note:** The signature only covers the body, so someone who captures a real message can send it again later and it still passes. Most providers sign a timestamp together with the body, and the receiver refuses messages older than a few minutes. Also verify the raw bytes you received, before parsing the JSON, because writing the JSON out again can change the text and break the signature.

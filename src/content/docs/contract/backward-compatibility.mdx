@@ -7,13 +7,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Once other people use your API, you can't change it whenever you like. A client written a year ago is still running, and a change that looks small to you can take it down. Backward compatibility means old clients keep working.
+A new phone charger that doesn't fit your old phone is annoying. A new API that doesn't fit an old client is worse, because the client may be running somewhere you can't see. Once other people use your API, you can't change it whenever you like. A client written a year ago is still running, and a change that looks small to you can take it down. Backward compatibility means that old clients keep working.
 
 ![Illustration for the chapter Backward Compatibility](../../../assets/chapter-art/contract-backward-compatibility.svg)
 
 ## Safe versus breaking
 
-Safe changes usually only add things. A new field in a response, a new endpoint, or an optional parameter won't bother clients that don't know about it. A breaking change removes something or changes the meaning of something already in use.
+Safe changes usually only add things. A client that doesn't know about a new response field, a new endpoint, or an optional parameter won't be bothered by it. A breaking change removes something that's in use, or changes what it means.
 
 | Change | Safe? | Why |
 | --- | --- | --- |
@@ -26,11 +26,11 @@ Safe changes usually only add things. A new field in a response, a new endpoint,
 | Make a parameter required | No | Old clients don't send it |
 | Change what a value means | No | The most dangerous, because you can't see it |
 
-The last row is the sneakiest. Changing `status: 1` from "active" to "suspended" doesn't alter any shape, but it breaks everything that depends on it.
+The last row is the sneakiest. If `status: 1` used to mean "active" and now means "suspended", the shape looks exactly the same, but everything that depends on it breaks.
 
 ## An automatic checker
 
-A manual comparison is easy to get wrong. The example below compares two sample responses and reports any field that went missing or changed type. Real tools compare OpenAPI specs, but the idea is the same.
+Comparing two versions by hand is easy to get wrong. The example below compares two sample responses and reports any field that went missing or changed its type. Real tools compare OpenAPI specs, but the idea is the same.
 
 ```js
 function findBreaks(oldResponse, newResponse) {
@@ -55,23 +55,22 @@ console.log(findBreaks(v1, v2));
 [ 'type changed: id (number -> string)', 'missing field: name' ]
 ```
 
-Two problems turn up: `id` changed from a number to a string, and `name` is gone because it was replaced by `fullName`. The new `currency` field isn't reported, because adding a field is safe.
+We find two problems: `id` changed from a number to a string, and `name` is gone because `fullName` replaced it. The checker doesn't report the new `currency` field, because adding a field is safe.
 
 ## How to replace something safely
 
-If you have to rename a field, do it in stages. Add the new field and keep the old one, announce that the old one is deprecated, watch who still uses it, and remove it after a transition period that is long enough. For a while, both live side by side in the response.
+If you have to rename a field, do it in stages. Add the new field and keep the old one. Announce that the old one is deprecated, watch who still uses it, and remove it after a transition period that's long enough. For a while, both fields live side by side in the response.
 
 ## Clients have a job too
 
-Document that clients must ignore fields they don't recognize, because that's what makes additions safe. A client that fails when it sees a new field turns every addition into a breaking change.
+Tell clients in your documentation that they must ignore fields they don't recognize. That rule is what makes additions safe. If a client fails when it sees a new field, every addition becomes a breaking change.
 
 <Aside type="tip" title="If an AI agent does the work">
-When an agent changes an API response, ask it to compare the old and new shapes and list every field that disappeared, changed type, or changed meaning. Put a compatibility checker in CI so breaking changes are caught before release.
+When an agent changes an API response, ask it to compare the old and new shapes, and to list every field that disappeared, changed type, or changed meaning. Put a compatibility checker in CI, so you catch breaking changes before the release.
 </Aside>
 
 ## Summary
 
-- Adding fields, optional parameters, or endpoints is safe, but removing, renaming, and retyping break clients.
-- Changing what a value means is the most dangerous, because the shape stays the same.
-- Compare old and new versions automatically, ideally from the spec.
-- Replace in stages: add the new, announce the deprecation, watch usage, then remove.
+Adding fields, optional parameters, or endpoints is safe. Removing something, renaming it, or changing its type breaks clients. Changing what a value means is the most dangerous of all, because the shape stays the same.
+
+Compare the old and new versions automatically, ideally from the spec. When you replace something, do it in stages: add the new one, announce the deprecation, watch the usage, then remove the old one.

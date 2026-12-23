@@ -7,15 +7,15 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-AI agents are more and more often the client of your API. They read descriptions, pick endpoints, and build parameters from text. What makes an API pleasant for people, clear names and informative errors, turns out to be what makes agents work correctly too.
+Think of a tool shed with clear labels on every drawer. A visitor can find the right tool without asking you. More and more often, the visitor to your API is an AI agent. It reads descriptions, picks endpoints, and builds parameters from text. The things that make an API pleasant for people, like clear names and helpful errors, turn out to be the same things that help agents get it right.
 
 ![Illustration for the chapter APIs That Work Well for AI Agents](../../../assets/chapter-art/docs-agent-friendly-apis.svg)
 
 ## Names and descriptions are the interface
 
-A person can guess what `proc` means from context. An agent only has the name and the description. A vague name like `process` or `handle` makes it pick wrong. A name that states the action and its object, like `cancel_order`, makes it pick right. The description should say when to use the tool and when not to, instead of repeating the name.
+A person can guess from the context what `proc` means. An agent only has the name and the description. With a vague name like `process` or `handle`, it picks the wrong tool. A name that states the action and its object, like `cancel_order`, leads it to the right one. Use the description to say when to use the tool and when not to. Don't just repeat the name.
 
-Tools are usually described as a JSON schema. The example below shows three good traits: a specific name, a description on every parameter, and limited values expressed as an `enum`.
+Tools are usually described with a JSON schema. The example below does three things well: it has a specific name, a description on every parameter, and a limited set of values written as an `enum`.
 
 ```json title="tool.json"
 {
@@ -38,7 +38,7 @@ Tools are usually described as a JSON schema. The example below shows three good
 
 ## An automatic schema checker
 
-Instead of relying on memory, write a small checker that enforces these habits. The script below reads a tool definition and reports violations.
+Don't rely on your memory for these habits. Write a small checker that enforces them. The script below reads a tool definition and reports what breaks the rules.
 
 ```js
 import fs from 'node:fs';
@@ -62,25 +62,28 @@ console.log(issues.length === 0 ? 'schema meets the checklist' : issues.join('\n
 schema meets the checklist
 ```
 
-Try deleting one parameter description from `tool.json` and run it again. The checker will point it out. A tool like this is cheap, and you can run it in CI for every tool you offer.
+Try deleting one parameter description from `tool.json` and run the script again. It will point out the problem. A checker like this is cheap, and you can run it in CI for every tool you offer.
 
 ## Small responses and errors you can act on
 
-An agent has limited context. A response that returns a hundred irrelevant fields uses up that room and blurs the answer. Offer a parameter to choose fields, cap the page size with a small default, and don't send raw data that only a person needs.
+An agent has limited context. If a response returns a hundred fields it doesn't need, they use up that room and make the answer harder to find. Offer a parameter to choose fields, give the page size a small default and a cap, and don't send raw data that only a person needs.
 
-Errors should be actionable too. A message like `invalid request` makes the agent guess. A message like "reason must be one of customer_request, out_of_stock, fraud" lets it fix itself on the next try, with nobody's help. This is another reason why stable error codes and messages that say how to fix things, from the error format chapter, pay off twice.
+Write errors that the agent can act on. A message like `invalid request` makes it guess. A message like "reason must be one of customer_request, out_of_stock, fraud" lets it fix the next try on its own, without anyone's help. So stable error codes and messages that say how to fix things, from the error format chapter, help you twice.
 
 ## Guardrails for dangerous actions
 
-A tool that changes state needs an extra layer. Offer a `dry_run` mode that reports what would happen without doing it, require an idempotency key so retries are safe, and keep read tools apart from write tools so permissions can differ. A tool that cancels, deletes, or sends money should require a human's approval.
+A tool that changes something needs an extra layer of protection. Offer a `dry_run` mode that reports what would happen without doing it. Require an idempotency key, so retries are safe. Keep read tools apart from write tools, so you can give them different permissions. And if a tool cancels, deletes, or sends money, it should need approval from a human.
 
 <Aside type="tip" title="If an AI agent does the work">
-When you ask an agent to create a new tool or endpoint, include this checklist in the task: a specific name, a description that says when to use it, documented parameters, limited values as an enum, and errors you can act on. Then run the schema checker before accepting the result.
+When you ask an agent to create a new tool or endpoint, put this checklist in the task: a specific name, a description that says when to use it, documented parameters, limited values as an enum, and errors that say what to do. Then run the schema checker before you accept the result.
 </Aside>
 
 ## Summary
 
-- For an agent, names and descriptions are the interface. Use specific names and descriptions that say when to use the tool.
-- Express limited values as an `enum`, and document every parameter.
-- Send small responses and errors that say how to fix the problem.
-- A tool that changes state needs a dry run, an idempotency key, and permissions separate from read tools.
+For an agent, the names and descriptions are the interface. Use specific names, and descriptions that say when to use the tool. Write limited values as an `enum`, and document every parameter. Keep responses small, and write errors that say how to fix the problem.
+
+A tool that changes something needs a dry run, an idempotency key, and permissions that are separate from the read tools.
+
+---
+
+**Reviewer's Note:** The checker uses `startsWith`, so it also rejects good names that happen to start with a listed word: `download_invoice` starts with `do`. Split the name on `_` and compare the first part exactly.

@@ -7,13 +7,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Designing an API starts with a question: what things does this system manage? The answer becomes the resources, and the URL is their address. When the addresses are consistent, people can guess the next URL without opening the documentation.
+Think of a city with clear street names and house numbers. Once you've found one address, you can guess where the next one is. A good API feels the same. Its design starts with a question: what things does this system manage? Those things become the resources, and the URL is their address. When the addresses are consistent, people can guess the next URL without opening the documentation.
 
 ![Illustration for the chapter Resources and URLs](../../../assets/chapter-art/getting-started-resources-urls.svg)
 
 ## Resources are nouns
 
-A URL points to a thing, not to an action. The action is already carried by the HTTP method, which the next chapter covers. So `GET /orders` is better than `GET /getOrders`, and `POST /orders` is better than `POST /createOrder`. Use the plural for collections, and put the identity in the path for a single member: `/orders/2`.
+A URL points to a thing, not to an action. The HTTP method already carries the action, and the next chapter covers that. So `GET /orders` is better than `GET /getOrders`, and `POST /orders` is better than `POST /createOrder`. Use the plural for collections, and for a single member put its identity in the path: `/orders/2`.
 
 ```text title="URL design"
 Bad                            Better
@@ -28,9 +28,9 @@ The pattern on the right is easier to guess. If you already know `/orders`, you 
 
 ## The path for identity, the query for filters
 
-A rule of thumb: the path answers "which one", and the query string answers "how do I want to see it". A resource's identity goes in the path, but filtering, sorting, and paging go in the query: `/orders?status=paid&sort=-created_at`. Putting a filter in the path, like `/orders/paid`, means every new combination needs a new path.
+Here's a rule of thumb: the path answers "which one", and the query string answers "how do I want to see it". The identity of a resource goes in the path. Filters, sorting, and paging go in the query: `/orders?status=paid&sort=-created_at`. If you put a filter in the path, like `/orders/paid`, every new combination needs a new path.
 
-Nesting is fine for clear relationships, like `/orders/2/items`, but keep it to one or two levels. A URL like `/shops/3/orders/2/items/9/notes` is hard to use and forces the client to know the whole hierarchy. If items have unique ids, just offer `/items/9`.
+Nesting is fine for clear relationships, like `/orders/2/items`, but keep it to one or two levels. A URL like `/shops/3/orders/2/items/9/notes` is hard to use, and it forces the client to know the whole hierarchy. If items have unique ids, just offer `/items/9`.
 
 ## A sample server
 
@@ -78,15 +78,18 @@ curl -s localhost:3000/orders/99; echo
 
 ## Don't leak the implementation
 
-A URL is a long-term contract. Avoid extensions like `.php` or `.json`, database table names, and sequential ids when the sequence is sensitive, because people can guess how many orders you have or try ids one by one. Use ids that are hard to guess, like UUIDs, for sensitive resources. Lowercase letters and hyphens (`order-items`) are safer than mixed case, because paths are case sensitive.
+A URL is a long-term contract, so keep implementation details out of it. Avoid extensions like `.php` or `.json`, and avoid the names of database tables. Avoid sequential ids too when the sequence is sensitive, because people can guess how many orders you have, or try ids one by one. For sensitive resources, use ids that are hard to guess, like UUIDs. Lowercase letters and hyphens (`order-items`) are safer than mixed case, because paths are case sensitive.
 
 <Aside type="tip" title="If an AI agent does the work">
-When an agent designs endpoints, ask for a table of all the URLs with their methods before any code is written. Check three things: no verbs in the path, collections are plural, and filters are in the query string.
+When an agent designs endpoints, ask for a table of all the URLs with their methods before it writes any code. Check three things: no verbs in the path, plural names for collections, and filters in the query string.
 </Aside>
 
 ## Summary
 
-- Resources are nouns, and the action is carried by the HTTP method, not by the path.
-- The path points to identity. The query string is for filtering, sorting, and paging.
-- Keep URL nesting to one or two levels so clients don't need to know the whole hierarchy.
-- A URL is a long-term contract, so don't leak the implementation or use ids that are easy to guess.
+Resources are nouns. The HTTP method carries the action, not the path. The path points to the identity, and the query string is for filtering, sorting, and paging. Keep nesting to one or two levels, so clients don't need to know the whole hierarchy.
+
+A URL is a long-term contract. Don't leak the implementation in it, and don't use ids that are easy to guess.
+
+---
+
+**Reviewer's Note:** A UUID makes an id hard to guess, but it doesn't protect the resource. Ids leak through logs, links, and screenshots. The server must still check on every request that the caller is allowed to see that order.

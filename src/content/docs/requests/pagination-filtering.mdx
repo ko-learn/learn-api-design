@@ -5,13 +5,13 @@ sidebar:
   order: 1
 ---
 
-A growing collection must not be sent all at once. A million rows in one response overwhelms both the server and the client. Pagination splits it into pages, and filters let the client ask for only what it needs.
+A search engine doesn't hand you ten million results on one page. It gives you ten, plus a link to the next ones. Your API should do the same, because a million rows in one response is too much for both the server and the client. Pagination splits a collection into pages, and filters let the client ask for only what it needs.
 
 ![Illustration for the chapter Pagination and Filters](../../../assets/chapter-art/requests-pagination-filtering.svg)
 
 ## Offset and limit
 
-The simplest way: the client says how many (`limit`) and where to start (`offset`). The server slices the list as asked and, which is often forgotten, says how to fetch the next page. The server must also cap the maximum `limit`, otherwise a client can ask for everything with one big number.
+In the simplest version, the client says how many rows it wants (`limit`) and where to start (`offset`). The server cuts that slice out of the list. It should also tell the client how to get the next page, which people often forget. And it must cap the maximum `limit`, otherwise a client can ask for everything with one big number.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -50,23 +50,26 @@ curl -s 'localhost:3000/items?limit=3&even=true'; echo
 {"data":[2,4,6],"next":"/items?limit=3&offset=3"}
 ```
 
-The second request asks for 500 but the server caps it at 10, and since only five remain, `next` is `null`. The client stops when `next` is empty. Returning the address of the next page frees the client from computing offsets itself.
+The second request asks for 500, but the server caps it at 10. Since only five rows are left, `next` is `null`, and the client stops when `next` is empty. Because you return the address of the next page, the client doesn't have to compute offsets itself.
 
 ## The problem with offset
 
-Offset is easy, but it has two weaknesses. First, if data is added or removed while the client reads page after page, rows can be skipped or show up twice. Say the client has read page one, then a new row is inserted at the start. When page two is requested, the last row of page one appears again. Second, in a database a large offset still makes the engine step over every earlier row, so page 10,000 is much slower than page one.
+Offset is easy, but it has two weaknesses. First, if rows are added or removed while the client reads page after page, some rows can be skipped or show up twice. Say the client has read page one, and then a new row is inserted at the start. When the client asks for page two, the last row of page one appears again. Second, with a large offset the database still has to step over every earlier row, so page 10,000 is much slower than page one.
 
 ## Cursors as an alternative
 
-Cursor-based pagination replaces "skip this many rows" with "continue after this row". The client sends a marker from the last row it has seen, for example `?after=25`, and the server fetches rows with an id larger than that marker. The result is stable even when the data changes, and fast because it uses an index. The price: the client can't jump straight to page 50. For lists that scroll without end, like timelines or logs, a cursor is almost always the better choice.
+Cursor-based pagination replaces "skip this many rows" with "continue after this row". The client sends a marker from the last row it has seen, for example `?after=25`, and the server fetches rows with an id larger than that. The result stays stable even when the data changes, and it's fast because it uses an index. The price is that the client can't jump straight to page 50. For lists that scroll without end, like timelines or logs, a cursor is almost always the better choice.
 
 ## Filtering and sorting
 
-Filters go in the query string with clear field names, like `?status=paid` or `?even=true`. Sorting is usually `?sort=created_at`, with a leading minus for descending, `?sort=-created_at`. Validate which field names are allowed. If you leave it open, a client can filter or sort on a column without an index and slow the database down.
+Filters go in the query string with clear field names, like `?status=paid` or `?even=true`. For sorting, people usually write `?sort=created_at`, with a minus in front for descending order: `?sort=-created_at`. Check the field names against a list of allowed ones. If you accept anything, a client can filter or sort on a column without an index and slow the database down.
 
 ## Summary
 
-- Don't send a big collection all at once. Split it into pages and cap the maximum page size.
-- Include the address of the next page in the response, and give a clear signal when to stop.
-- Offset is easy but can skip or duplicate rows, and slows down at large offsets. A cursor is more stable and fast.
-- Allow filtering and sorting only on known fields, so clients can't trigger heavy queries.
+Don't send a big collection all at once. Split it into pages, and cap the maximum page size. Put the address of the next page in the response, and give a clear signal when the client should stop.
+
+Offset is easy, but it can skip or repeat rows, and it slows down when the offset gets large. A cursor is more stable and fast. Allow filtering and sorting only on known fields, so clients can't trigger heavy queries.
+
+---
+
+**Reviewer's Note:** The sample server has two bugs. The `next` link drops the filter: the third request asks for `even=true`, but its `next` is `/items?limit=3&offset=3`, so page two contains odd numbers again. Build `next` from the full original query. The code also accepts negative numbers for `limit` and `offset`, which makes `slice` count from the end of the list, so set a lower bound as well.

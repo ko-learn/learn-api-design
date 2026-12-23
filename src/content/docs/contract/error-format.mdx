@@ -7,13 +7,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Errors are part of an API just like successful responses. A client that receives one has to decide: retry, show a message to the user, or give up. If the error shape differs from endpoint to endpoint, every client has to write special handling.
+Imagine a car where every warning light has its own shape, color, and meaning depending on which door you came in through. That's how an API feels when each endpoint invents its own error. Errors are part of your API, just like successful responses. A client that gets one has to decide: retry, show the user a message, or give up. If the shape changes from endpoint to endpoint, every client has to write special code for each one.
 
 ![Illustration for the chapter A Consistent Error Format](../../../assets/chapter-art/contract-error-format.svg)
 
 ## One shape for everything
 
-Pick one structure and use it everywhere. The useful minimum is a stable machine code, a message a person can read, and, where it applies, details per field.
+Pick one structure and use it everywhere. At a minimum, you want a stable machine code and a message a person can read. Where it makes sense, add details for each field.
 
 ```text title="Error shape"
 {
@@ -25,13 +25,13 @@ Pick one structure and use it everywhere. The useful minimum is a stable machine
 }
 ```
 
-A machine code like `order_not_found` must not change between versions, because clients branch on it. The human message can be improved at any time, because nobody should be parsing it. Keep the two apart, and clients won't break when you fix a typo.
+A machine code like `order_not_found` must not change between versions, because clients make decisions based on it. You can improve the human message at any time, because nobody should be parsing it. Keep the two apart, and no client breaks when you fix a typo.
 
-An existing standard, RFC 9457 (Problem Details), defines a similar shape with the media type `application/problem+json`. You can use it as is, or borrow its ideas the way this chapter does.
+There's an existing standard for this, RFC 9457 (Problem Details). It defines a similar shape with the media type `application/problem+json`. You can use it as it is, or borrow its ideas the way this chapter does.
 
 ## A sample server
 
-The `fail` helper guarantees that every error uses the same shape, and that the HTTP status is still set correctly.
+The `fail` helper makes sure that every error uses the same shape, and that the HTTP status is still set correctly.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -72,23 +72,22 @@ curl -s localhost:3000/not-here; echo
 {"error":{"code":"route_not_found","message":"Unknown address.","details":[]}}
 ```
 
-Two different mistakes, both 404, but with different machine codes. The client can tell "that order doesn't exist" apart from "I mistyped the address".
+These are two different mistakes. Both return 404, but with different machine codes. So the client can tell "that order doesn't exist" apart from "I mistyped the address".
 
 ## What not to send
 
-Never return a stack trace, a raw database error message, or a file path on the server. They give an attacker a map of your system, and an ordinary user can't do anything with them. Keep the full details in the server log, and send the client a machine code and one incident id, such as `request_id`. When a user reports a problem, you look that id up in the log. For a 500, the message can simply be "something went wrong on the server", because you don't know the cause yet anyway.
+Never return a stack trace, a raw database error message, or a file path from the server. They give an attacker a map of your system, and an ordinary user can't do anything with them. Keep the full details in the server log, and send the client a machine code and one incident id, such as `request_id`. When a user reports a problem, you look up that id in the log. For a 500, the message can simply be "something went wrong on the server", because you don't know the cause yet anyway.
 
 ## Messages that help
 
-The best message says what is wrong and how to fix it: "qty must be a whole number between 1 and 100", not "bad input". A message like that also helps an AI agent calling your API: it can read the message and fix its own request without a human stepping in.
+The best message says what is wrong and how to fix it. Write "qty must be a whole number between 1 and 100", not "bad input". A message like that also helps an AI agent that calls your API. It can read the message and fix its own request without a human stepping in.
 
 <Aside type="tip" title="If an AI agent does the work">
-Agents often write `res.status(500).send(err.message)` in every handler. Look for that pattern in the diff, and ask for it to be replaced with one helper like `fail` that logs the error and sends only a safe code and message.
+Agents often write `res.status(500).send(err.message)` in every handler. Look for that pattern in the diff. Ask the agent to replace it with one helper like `fail`, which logs the error and sends only a safe code and message.
 </Aside>
 
 ## Summary
 
-- Use one error shape across the whole API: a machine code, a human message, and details when needed.
-- The machine code must be stable because clients branch on it. The message may change.
-- Don't send stack traces or raw database messages. Log them and send a `request_id`.
-- Write messages that say how to fix the problem, so both people and agents can recover.
+Use one error shape across the whole API: a machine code, a human message, and details when you need them. The machine code must stay stable, because clients depend on it. The message may change.
+
+Don't send stack traces or raw database messages. Log them, and send a `request_id` instead. Write messages that say how to fix the problem, so both people and agents can recover.

@@ -7,15 +7,15 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Two security questions often get mixed up: who are you, and what are you allowed to do? The first is authentication, the second is authorization. A tidy API keeps them separate, and answers with different status codes.
+At a hotel, the front desk checks your passport, and your key card opens your own room. Those are two different questions: who are you, and what are you allowed to do? The first is authentication, the second is authorization. People often mix them up. A tidy API keeps them apart and answers them with different status codes.
 
 ![Illustration for the chapter Authentication and Authorization](../../../assets/chapter-art/security-authn-authz.svg)
 
 ## 401 and 403
 
-`401 Unauthorized` means the server doesn't know who you are: the token is missing, wrong, or expired. The name of the code is misleading, since it really means "not authenticated". `403 Forbidden` means the server knows who you are, but you aren't allowed. Clients react differently. On a 401, they ask the user to sign in or refresh the token. On a 403, signing in again won't help.
+`401 Unauthorized` means the server doesn't know who you are: the token is missing, wrong, or expired. The name is misleading, because it really means "not authenticated". `403 Forbidden` means the server knows who you are, but you aren't allowed. Clients react differently to the two. On a 401, they ask the user to sign in or refresh the token. On a 403, signing in again won't help.
 
-Clients usually send the token in the `Authorization: Bearer <token>` header. The server looks the token up, finds the user, then checks their rights.
+Clients usually send the token in the `Authorization: Bearer <token>` header. The server looks up the token, finds the user, then checks what they're allowed to do.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -62,13 +62,13 @@ code -H 'Authorization: Bearer wrong' localhost:3000/
 401
 ```
 
-No token gets 401. A regular user on the admin page gets 403. An admin gets 200. A wrong token comes back 401, because it is the same as not being recognized.
+With no token you get 401. A regular user on the admin page gets 403, and an admin gets 200. A wrong token also gets 401, because for the server that's the same as not knowing you.
 
 ## Object-level authorization
 
-Checking the role alone isn't enough. The most common mistake in APIs is forgetting to check whether the requested object belongs to that user. Ani legitimately signs in, then asks for `/orders/7`. If the server only checks that Ani is signed in and returns order 7 without checking its owner, Ani can read anyone's order by changing the number in the URL. This hole is known as BOLA, and it sits at number one on OWASP's list of API risks.
+Checking the role alone isn't enough. The most common mistake in APIs is forgetting to check whether the requested object belongs to the user. Say Ani signs in the normal way, then asks for `/orders/7`. If the server only checks that Ani is signed in, and returns order 7 without looking at its owner, Ani can read anyone's order by changing the number in the URL. This hole is known as BOLA (broken object level authorization), and it's number one on OWASP's list of API risks.
 
-The fix is simple but has to be consistent: every time you fetch an object by id, check its owner.
+The fix is simple, but you have to apply it everywhere: each time you fetch an object by id, check its owner.
 
 ```js
 const orders = [
@@ -94,15 +94,18 @@ console.log(getOrder({ name: 'admin', role: 'admin' }, 7).status);
 200
 ```
 
-Notice that someone else's order is answered with 404, not 403. With a 403, an attacker learns that order 7 exists. With a 404, they can't tell "doesn't exist" from "isn't yours".
+Did you notice that someone else's order gets a 404, not a 403? With a 403, an attacker learns that order 7 exists. With a 404, they can't tell "doesn't exist" from "isn't yours".
 
 <Aside type="tip" title="If an AI agent does the work">
-An agent writing a new endpoint often fetches the object by id without checking the owner. For every endpoint that takes an id, ask for a test that signs in as a different user and confirms the result is 404. That test catches a BOLA hole before it reaches production.
+An agent that writes a new endpoint often fetches the object by id without checking the owner. For every endpoint that takes an id, ask for a test that signs in as a different user and expects a 404. That test catches a BOLA hole before it reaches production.
 </Aside>
 
 ## Summary
 
-- 401 means not authenticated, and 403 means known but not allowed.
-- The token goes in the `Authorization: Bearer` header, and is checked on every request.
-- Always check ownership of the object requested by id, not just the user's role.
-- Answer someone else's object with 404 so its existence doesn't leak.
+401 means the server doesn't know you, and 403 means it knows you but you aren't allowed. The token goes in the `Authorization: Bearer` header, and the server checks it on every request.
+
+When a user asks for an object by id, always check who owns it, not just the user's role. Answer with 404 for someone else's object, so you don't give away that it exists.
+
+---
+
+**Reviewer's Note:** The sample server looks up the token in a plain object, and plain objects have built-in properties. A request with `Authorization: Bearer constructor` finds `Object`'s constructor, so the server treats it as a signed-in user. Store tokens in a `Map`, or check with `Object.hasOwn`. In a real system, also store only a hash of each token and give tokens an expiry date.

@@ -7,17 +7,17 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Networks often fail in confusing ways: the client sends a request, the server processes it, but the answer gets lost on the way. The client doesn't know whether the request worked. Retrying risks processing it twice. Idempotency solves that dilemma.
+You press "Pay", the page freezes, and you don't know whether the payment went through. Do you press it again? A client has the same problem. It sends a request, the server processes it, but the answer gets lost on the way back. If the client tries again, the server may process it twice. Idempotency solves this problem: repeating the request has no extra effect.
 
 ![Illustration for the chapter Idempotency for POST Requests](../../../assets/chapter-art/reliability-idempotency.svg)
 
 ## Why repeating a POST is dangerous
 
-`GET`, `PUT`, and `DELETE` are safe to repeat because the result is the same. `POST` has no such guarantee: two `POST /payments` can become two payments. A good client retries when in doubt, because that is the only way to be sure a request got through. Without protection, a polite retry turns into a double charge.
+`GET`, `PUT`, and `DELETE` are safe to repeat, because the result is the same. `POST` makes no such promise: two `POST /payments` can become two payments. A good client retries when it isn't sure, because that's the only way to know a request got through. Without protection, that polite retry charges the customer twice.
 
 ## The idempotency key
 
-The solution: the client makes one unique key for each intent, for example a UUID, and sends it in the `Idempotency-Key` header. The server stores the first result for that key. If the same key comes again, the server returns the stored result without processing it again. The client may retry as many times as it likes.
+Here's the solution. For each thing it wants to do, the client makes one unique key, for example a UUID, and sends it in the `Idempotency-Key` header. The server stores the first result for that key. If the same key comes in again, the server returns the stored result without processing the request a second time. The client may retry as many times as it likes.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -61,24 +61,23 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:3000/payments
 400
 ```
 
-The first two requests use the same key and get the same payment (`id` 1), so only one payment is recorded. A new key produces a new payment. A request with no key is rejected, because this endpoint deliberately requires one.
+The first two requests use the same key and get the same payment (`id` 1), so only one payment is recorded. A new key produces a new payment. The request with no key is rejected, because this endpoint requires one on purpose.
 
 ## What often gets missed
 
-This sample server simplifies a lot. In a real system you need to think about:
+This sample server leaves a lot out. In a real system you also need to think about these points:
 
-- Keys must be stored with an expiry, say 24 hours, so storage doesn't balloon.
-- If the same key arrives with a different request body, reject it with 422. That is almost certainly a bug in the client.
-- If two requests with the same key arrive at the same time, the second must wait or be turned away for now, not processed twice.
-- Store the key and the result in the same transaction as the effect, so there is no half-finished state.
+- Store each key with an expiry time, say 24 hours, so your storage doesn't keep growing.
+- If the same key arrives with a different request body, reject it with 422. It's almost certainly a bug in the client.
+- If two requests with the same key arrive at the same time, the second must wait or be turned away for now. Never process both.
+- Store the key and the result in the same transaction as the effect, so you never end up with a half-finished state.
 
 <Aside type="tip" title="If an AI agent does the work">
-When an agent calls an API that changes state, make sure it sends an idempotency key and reuses the same key when it retries. An agent that retries without a key after a timeout can create duplicate orders without anyone noticing.
+When an agent calls an API that changes something, make sure it sends an idempotency key, and that it uses the same key when it retries. An agent that retries without a key after a timeout can create duplicate orders, and nobody will notice.
 </Aside>
 
 ## Summary
 
-- `POST` isn't safe to repeat, yet clients need to retry when a response is lost.
-- The client sends a unique `Idempotency-Key` per intent, and the server returns the stored result for the same key.
-- Store keys with an expiry, and reject the same key with a different request body.
-- Make sure the key store and the effect happen in one transaction.
+`POST` isn't safe to repeat, yet clients need to retry when a response is lost. So the client sends a unique `Idempotency-Key` for each thing it wants to do, and the server returns the stored result when it sees the same key again.
+
+Store the keys with an expiry time, and reject a known key that comes with a different request body. Make sure that saving the key and doing the work happen in one transaction.

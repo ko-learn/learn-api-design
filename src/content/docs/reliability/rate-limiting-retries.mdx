@@ -5,15 +5,15 @@ sidebar:
   order: 2
 ---
 
-Without a limiter, one misbehaving client can use up everyone's capacity. Rate limiting protects the server, and polite retries protect the client from temporary failures. The two need to be designed together.
+A water pipe can only carry so much. If one house opens every tap, the neighbors get a trickle. An API without a limiter works the same way: one misbehaving client can use up everyone's capacity. Rate limiting protects the server, and polite retries protect the client from short failures. You need to design the two together.
 
 ![Illustration for the chapter Rate Limiting and Polite Retries](../../../assets/chapter-art/reliability-rate-limiting-retries.svg)
 
 ## The token bucket
 
-Picture a bucket of tokens. Each request takes one token. The bucket refills at a fixed rate, say one token per second, until it is full. If the bucket is empty, the request is refused. This model allows short bursts (as long as tokens remain) while limiting the average rate.
+Picture a bucket of tokens. Each request takes one token out. The bucket refills at a fixed rate, say one token per second, until it's full. If the bucket is empty, the request is refused. This allows short bursts, as long as there are tokens left, and still limits the average rate.
 
-The implementation is small. To keep the example deterministic, time is passed in as a parameter instead of read from the clock.
+The code is small. We pass the time in as a parameter instead of reading the clock, so the example gives the same output every time.
 
 ```js
 class TokenBucket {
@@ -45,11 +45,11 @@ console.log(results.join(' '));
 ok ok ok deny deny ok ok
 ```
 
-The first three requests empty the bucket. The fourth is refused. At 0.5 seconds only half a token has come back, so it is still refused. At 1.5 seconds there is enough for one more request, and by second 3 the bucket has refilled.
+The first three requests empty the bucket, so the fourth is refused. At 0.5 seconds only half a token has come back, and that isn't enough either. At 1.5 seconds there's enough for one more request, and by second 3 more tokens have come back.
 
 ## Answering 429 with a hint
 
-When you refuse a request, reply `429 Too Many Requests` and tell the client when it may try again with the `Retry-After` header (in seconds). Without a hint, clients guess, and bad guesses add load. The server below allows three requests per window, then refuses the rest.
+When you refuse a request, reply `429 Too Many Requests` and use the `Retry-After` header (in seconds) to tell the client when it may try again. Without that hint clients guess, and bad guesses add load. The server below allows three requests per window, then refuses the rest.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -88,7 +88,7 @@ Retry-After: 1
 
 ## A polite client
 
-A client that gets a 429 or 503 should wait before trying again. If there is a `Retry-After`, obey it. If not, use exponential backoff: wait 100 ms, then 200, 400, 800, and so on up to a cap. Add jitter, a little randomness in each pause, so a thousand clients that failed together don't all retry together too.
+A client that gets a 429 or a 503 should wait before it tries again. If there's a `Retry-After`, obey it. If not, use exponential backoff: wait 100 ms, then 200, 400, 800, and so on up to a cap. Add jitter too, which means a little randomness in each pause. Otherwise a thousand clients that failed together will also retry together.
 
 ```js
 function backoffDelays(attempts, baseMs, capMs) {
@@ -102,15 +102,18 @@ console.log(backoffDelays(6, 100, 1000));
 [ 100, 200, 400, 800, 1000, 1000 ]
 ```
 
-Limit the number of attempts as well. Retrying forever turns a small disruption into a big one. And only retry requests that are safe: a `GET`, or a `POST` that carries an idempotency key.
+Limit the number of attempts as well. Retrying forever turns a small problem into a big one. And only retry requests that are safe to repeat: a `GET`, or a `POST` that carries an idempotency key.
 
 ## Who gets limited
 
-First decide what you count: IP address, API key, or user. An IP is easy to apply, but it punishes everyone behind one office or mobile network. An API key or user id is fairer, but only works after authentication. Many APIs use two layers: a loose per-IP limit to hold off rough spikes, and a more detailed per-user limit. Include headers like `RateLimit-Remaining` too, so clients can pace themselves before they get refused.
+First decide what you count: IP address, API key, or user. Limiting by IP is easy, but it punishes everyone behind one office or mobile network. An API key or a user id is fairer, but it only works after authentication. Many APIs use two layers: a loose limit per IP to hold off big spikes, and a more precise limit per user. Include headers like `RateLimit-Remaining` too, so clients can slow down before you refuse them.
 
 ## Summary
 
-- A token bucket allows short bursts while limiting the average rate.
-- Reply 429 with a `Retry-After` header so the client knows when it may try again.
-- Clients should use exponential backoff with jitter and a cap on attempts.
-- Retry only requests that are safe to repeat, meaning idempotent ones or ones with an idempotency key.
+A token bucket allows short bursts while it limits the average rate. When you refuse a request, reply 429 with a `Retry-After` header, so the client knows when it may try again.
+
+Clients should use exponential backoff with jitter and a cap on the number of attempts. They should only retry requests that are safe to repeat, meaning idempotent ones or ones with an idempotency key.
+
+---
+
+**Reviewer's Note:** The sample server never resets `count`, so after three requests it answers 429 forever, no matter what `Retry-After` says. It's enough to show the status and the header. A real server resets the counter at the start of each window, or uses one `TokenBucket` per client.

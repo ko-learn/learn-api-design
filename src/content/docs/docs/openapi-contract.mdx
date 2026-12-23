@@ -7,13 +7,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Hand-written API documentation goes stale fast. One endpoint changes, the docs page doesn't, and clients start guessing. A machine-readable contract fixes this: documentation and testing come from one source.
+You've probably followed a map to a shop that closed years ago. API documentation written by hand goes stale just as fast. One endpoint changes, the docs page doesn't, and clients start guessing. A contract that a machine can read fixes this, because the documentation and the tests come from one source.
 
 ![Illustration for the chapter A Testable OpenAPI Contract](../../../assets/chapter-art/docs-openapi-contract.svg)
 
 ## What OpenAPI is
 
-OpenAPI is a standard format for describing an HTTP API: paths, methods, parameters, response shapes, and status codes. The file can be written in YAML or JSON, and then used to generate documentation, clients, and tests. This example uses JSON so a script can read it directly with no extra library.
+OpenAPI is a standard format for describing an HTTP API: its paths, methods, parameters, response shapes, and status codes. You write the file in YAML or JSON, then use it to generate documentation, clients, and tests. This example uses JSON, so a script can read it directly with no extra library.
 
 Here is the contract for one endpoint, `GET /orders/{id}`.
 
@@ -48,7 +48,7 @@ Here is the contract for one endpoint, `GET /orders/{id}`.
 }
 ```
 
-The important part is the `schema`: it names the required fields and their types. This contract is more than reading material, because it can be used to check things.
+Look at the `schema`: it names the required fields and their types. That makes the contract more than something to read, because a program can check a real response against it.
 
 ## The server being checked
 
@@ -71,7 +71,7 @@ http
 API on port 3000
 ```
 
-The checker script reads the contract, calls the server, and compares the response with the schema: the status must be listed, the required fields must be present, and the types must match.
+The checker script reads the contract, calls the server, and compares the response with the schema. The status must be listed, the required fields must be there, and the types must match.
 
 ```js
 import fs from 'node:fs';
@@ -101,19 +101,24 @@ for (const [path, methods] of Object.entries(spec.paths)) {
 /orders/1: matches the contract
 ```
 
-Now try changing the server so it sends `qty` as a string, `'2'`. The checker will report `qty has the wrong type`. That's the main value of a contract: a machine catches the breaking change, not a client who complains.
+Now try changing the server so it sends `qty` as a string, `'2'`. The checker will report `qty has the wrong type`. That's the main reason to have a contract: a machine catches the breaking change, and you don't have to wait for a client to complain.
 
 ## Making it a habit
 
-Run the contract checker in CI on every change. Real tools like OpenAPI validators or Schemathesis do this much more thoroughly: they generate random input from the schema and check all endpoints at once. Two working styles are popular: write the contract first and build the server to match, or generate the contract from the code. Pick the one your team can keep consistent, and make sure one source is the reference.
+Run the contract checker in CI on every change. Real tools, like OpenAPI validators or Schemathesis, do this much more thoroughly. They generate random input from the schema and check all endpoints at once.
+
+There are two popular ways to work. You can write the contract first and build the server to match it, or you can generate the contract from the code. Pick the one your team can keep up, and make sure there's one source that everyone treats as the truth.
 
 <Aside type="tip" title="If an AI agent does the work">
-Ask the agent to update `openapi.json` every time it changes an endpoint, and run the contract checker as part of the tests. That way, a change someone forgot to document fails in CI right away.
+Ask the agent to update `openapi.json` every time it changes an endpoint, and run the contract checker as part of the tests. That way, a change that someone forgot to document fails in CI right away.
 </Aside>
 
 ## Summary
 
-- OpenAPI describes an API in a machine-readable format: paths, methods, response schemas, and status codes.
-- A contract that only people read goes stale fast. A contract checked against the server stays honest.
-- A simple checker is enough to catch missing fields and wrong types.
-- Run the contract checker in CI so breaking changes are caught before clients see them.
+OpenAPI describes an API in a format a machine can read: paths, methods, response schemas, and status codes. A contract that only people read goes stale fast. One that you check against the server stays honest.
+
+Even a simple checker catches missing fields and wrong types. Run it in CI, so you find breaking changes before your clients do.
+
+---
+
+**Reviewer's Note:** The text names the endpoint `GET /orders/{id}`, but the sample file lists the fixed path `/orders/1` so the script can call it directly. A real OpenAPI file uses `/orders/{id}` with an `id` path parameter, and the checker fills in an example value.

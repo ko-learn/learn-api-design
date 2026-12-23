@@ -5,13 +5,13 @@ sidebar:
   order: 2
 ---
 
-Unlimited input is an invitation. A client can send a body of any size, or slip in fields that shouldn't be changeable. Two simple habits close most of those holes: limit the size, and accept fields from an allowed list.
+A mailbox has a slot of a certain size for a reason. Without it, someone could push in a mattress. Input with no limits invites the same trouble. A client can send a body of any size, or slip in fields that nobody should be able to change. Two simple habits close most of those holes: limit the size, and accept only fields from an allowed list.
 
 ![Illustration for the chapter Input Limits and Mass Assignment](../../../assets/chapter-art/security-input-limits.svg)
 
 ## Limit the body size
 
-A server that reads the whole body into memory with no limit can be crippled by one huge request. Set a sensible maximum size for that endpoint, and reject the rest with `413 Content Too Large` as soon as the limit is passed, without reading any further.
+If a server reads the whole body into memory with no limit, one huge request can bring it down. Set a sensible maximum size for each endpoint. As soon as a request goes over the limit, reject it with `413 Content Too Large` and don't read any further.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -56,13 +56,13 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -d "{\"name\":\"$big\"}" localh
 413
 ```
 
-A normal request gets through, and one of two kilobytes is refused right away. The server stops reading as soon as the limit is exceeded.
+A normal request gets through, and one of two kilobytes is refused right away. The server stops reading as soon as the limit is passed.
 
 ## Mass assignment
 
-The second mistake is subtler. Many frameworks copy every field from the body into the stored object in one go. An attacker then adds a field that shouldn't be touchable, like `role` or `isAdmin`, and the server happily saves it. This vulnerability is called mass assignment.
+The second mistake is harder to see. Many frameworks copy every field from the body into the stored object in one go. An attacker then adds a field that should be off limits, like `role` or `isAdmin`, and the server happily saves it. This hole is called mass assignment.
 
-The sample server above avoids it: it only copies the fields in the `ALLOWED` list. Other fields are ignored, and `role` is always set by the server.
+The sample server above avoids it, because it only copies the fields in the `ALLOWED` list. It ignores all other fields, and it always sets `role` itself.
 
 ```bash
 curl -s -X POST -d '{"name":"Ani","email":"a@x.id","role":"admin"}' localhost:3000/users; echo
@@ -72,15 +72,18 @@ curl -s -X POST -d '{"name":"Ani","email":"a@x.id","role":"admin"}' localhost:30
 {"role":"user","name":"Ani","email":"a@x.id"}
 ```
 
-The attacker includes `"role":"admin"`, but the result is still `user`. An allowlist is always safer than a denylist, because a new field you add tomorrow is automatically safe until you deliberately open it up.
+The attacker includes `"role":"admin"`, but the result is still `user`. An allowlist is always safer than a denylist. If you add a new field tomorrow, it's safe automatically until you open it up on purpose.
 
 ## Other limits worth setting
 
-Besides size, limit string length, the number of array elements, the depth of nested JSON, and processing time. One request that triggers a loop over an array of a million elements can hold a server up just as well as a big body. Set a timeout for slow requests too, so hanging connections don't pile up. If you accept file uploads, check the type and size, and don't trust the name or type the client sends.
+Size isn't the only thing to limit. Also limit the length of strings, the number of array elements, the depth of nested JSON, and the processing time. One request that makes you loop over an array of a million elements can hold up a server just as well as a big body. Set a timeout for slow requests too, so hanging connections don't pile up. If you accept file uploads, check the type and size yourself, and don't trust the name or type that the client sends.
 
 ## Summary
 
-- Set a maximum body size and reply 413 as soon as it is exceeded, without reading further.
-- Mass assignment happens when the server copies every field from the client. Avoid it with a list of allowed fields.
-- An allowlist is safer than a denylist, because new fields are closed by default.
-- Limit string length, array size, JSON depth, and processing time too.
+Set a maximum body size, and reply 413 as soon as a request goes over it, without reading further. Limit string length, array size, JSON depth, and processing time too.
+
+Mass assignment happens when the server copies every field from the client. You avoid it with a list of allowed fields. An allowlist is safer than a denylist, because new fields are closed by default.
+
+---
+
+**Reviewer's Note:** In the sample server, `JSON.parse(body)` has no `try`, so broken JSON throws an error that nobody catches and stops the process. It also doesn't check the type of `name` and `email`, so an object or a number gets stored as it is. And `body += chunk` can damage a character that is split over two chunks. Collect the chunks and join them with `Buffer.concat` first.

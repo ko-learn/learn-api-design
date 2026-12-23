@@ -5,26 +5,26 @@ sidebar:
   order: 2
 ---
 
-Methods and status codes are a language that every client, proxy, and cache already understands. Use them as they were meant, and your API can be used without extra documentation.
+Traffic lights work because everyone agrees on what red means. HTTP has the same kind of agreement: every client, proxy, and cache already understands methods and status codes. Use them the way they were meant, and people can use your API with very little extra documentation.
 
 ![Illustration for the chapter The Right Method and Status Code](../../../assets/chapter-art/getting-started-http-methods-status.svg)
 
 ## Methods have meanings
 
-Each method carries a promise. `GET` only reads and must not change anything, so it is safe to call again and may be cached. `POST` creates a new resource or triggers a process, and isn't safe to repeat blindly. `PUT` replaces a whole resource, `PATCH` changes part of it, and `DELETE` removes it. The last three are idempotent: calling one twice leaves the same state as calling it once.
+Each method carries a promise. `GET` only reads and must not change anything, so it's safe to call again, and the response may be cached. `POST` creates a new resource or starts a process, and it isn't safe to repeat blindly. `PUT` replaces a whole resource, `PATCH` changes part of it, and `DELETE` removes it. The last three are idempotent: calling one twice leaves the same state as calling it once.
 
-These promises matter because infrastructure relies on them. A crawler is allowed to open every `GET`, so if `GET /orders/2/delete` deletes an order, one visit from a search engine could wipe your data.
+These promises matter because other software relies on them. A crawler is allowed to open every `GET`. So if `GET /orders/2/delete` deletes an order, one visit from a search engine could wipe your data.
 
 ## Honest status codes
 
-A status code tells the result before the client reads the body. The groups are easy to remember: 2xx succeeded, 3xx moved, 4xx client error, 5xx server error. Pick the most specific one:
+A status code tells the client the result before it reads the body. The groups are easy to remember: 2xx succeeded, 3xx moved, 4xx client error, 5xx server error. Pick the most specific code that fits:
 
-- `200 OK` for a successful read or change that returns a body.
-- `201 Created` after a `POST` that creates a resource, with a `Location` header pointing to its new address.
-- `204 No Content` when it worked and there is nothing to return, usually after a `DELETE`.
+- `200 OK` for a successful read, or for a change that returns a body.
+- `201 Created` after a `POST` that creates a resource, with a `Location` header that points to its new address.
+- `204 No Content` when it worked and there's nothing to return, usually after a `DELETE`.
 - `404 Not Found` when the resource doesn't exist.
 
-Don't reply `200` with a body of `{"success": false}`. Clients, logs, and monitoring read the status code, not the body, and all of them will think the request succeeded.
+Don't reply `200` with a body of `{"success": false}`. Clients, logs, and monitoring read the status code, not the body, and they'll all think the request succeeded.
 
 ## A sample server
 
@@ -82,7 +82,7 @@ HTTP/1.1 201 Created
 Location: /orders/2
 ```
 
-Deleting returns 204 with no body, and reading it again gives 404:
+Deleting returns 204 with no body, and reading the order again gives 404:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X DELETE localhost:3000/orders/2
@@ -96,11 +96,14 @@ curl -s -o /dev/null -w '%{http_code}\n' -X DELETE localhost:3000/orders/2
 404
 ```
 
-Look at the third result: deleting something that is already deleted returns 404. Some teams choose 204 so that `DELETE` is truly idempotent from the client's side. Both choices are valid. What matters is being consistent and documenting it.
+Look at the third result: deleting something that's already gone returns 404. Some teams choose 204 here, so that `DELETE` looks the same to the client every time. Both choices are fine. Pick one, use it everywhere, and document it.
 
 ## Summary
 
-- `GET` is safe and may be cached. `PUT` and `DELETE` are idempotent. `POST` isn't safe to repeat blindly.
-- Use 201 with a `Location` header for new resources, 204 for success with no body, and 404 for things that don't exist.
-- Don't reply 200 with a body that says it failed, because clients and monitoring read the status code.
-- Decide how `DELETE` behaves for a resource that is already gone, then keep it consistent.
+`GET` is safe and may be cached. `PUT` and `DELETE` are idempotent. `POST` isn't safe to repeat blindly. Use 201 with a `Location` header for new resources, 204 for success with no body, and 404 for things that don't exist.
+
+Don't reply 200 with a body that says the request failed, because clients and monitoring read the status code. Decide how `DELETE` behaves for a resource that's already gone, then keep it consistent.
+
+---
+
+**Reviewer's Note:** `PATCH` isn't idempotent by definition (RFC 5789). "Set `qty` to 3" is safe to repeat, but "add 1 to `qty`" isn't, so only `PUT` and `DELETE` carry that promise. The sample server also has two weak spots. Broken JSON in a `POST` throws an error that nobody catches, which stops the Node.js process. And because `...JSON.parse(body)` comes after `id`, a client can send its own `id` and overwrite the one from the server.
